@@ -116,7 +116,7 @@ fun ChampionsScreen(
     Column(modifier = Modifier.fillMaxSize().widthIn(max = 760.dp)) {
       SecondaryTabRow(
         selectedTabIndex = selectedCatalogTab,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = HextechGoldBright,
       ) {
         Tab(

@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +72,7 @@ import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.ProviderKeyTestState
 
 @Composable
@@ -105,26 +105,20 @@ fun AiEngineControlStrip(
 
   Surface(
     shape = RoundedCornerShape(10.dp),
-    color = palette.surface.copy(alpha = 0.9f),
-    border =
-      BorderStroke(
-        width = if (prefs.highContrastCards) 1.35.dp else 1.dp,
-        color =
-          if (prefs.highContrastCards) palette.outlineHighContrast.copy(alpha = 0.85f)
-          else palette.outline.copy(alpha = 0.75f),
-      ),
+    color = palette.surface,
+    border = minimalSurfaceBorder(palette.outline.copy(alpha = 0.75f)),
     modifier = Modifier.fillMaxWidth().testTag("coach_model_bar"),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       // Active Model Switcher Chip
       Surface(
         shape = RoundedCornerShape(8.dp),
-        color = palette.secondary.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.5f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.5f)),
         modifier =
           Modifier.weight(1f)
             .minimumInteractiveComponentSize()
@@ -178,10 +172,9 @@ fun AiEngineControlStrip(
             if (cacheStats.entryCount > 0) AdvantageEmerald.copy(alpha = 0.14f)
             else palette.surfaceHigh,
           border =
-            BorderStroke(
-              1.dp,
+            minimalSurfaceBorder(
               if (cacheStats.entryCount > 0) AdvantageEmerald.copy(alpha = 0.5f)
-              else palette.outline.copy(alpha = 0.6f),
+              else palette.outline.copy(alpha = 0.6f)
             ),
           modifier =
             Modifier.minimumInteractiveComponentSize()
@@ -221,12 +214,11 @@ fun AiEngineControlStrip(
       Surface(
         shape = RoundedCornerShape(8.dp),
         color =
-          if (extCount > 0) palette.primary.copy(alpha = 0.18f)
+          if (extCount > 0) palette.primary.copy(alpha = 0.16f)
           else palette.surfaceHigh,
         border =
-          BorderStroke(
-            1.dp,
-            if (extCount > 0) palette.primary.copy(alpha = 0.7f) else palette.secondary.copy(alpha = 0.5f),
+          minimalSurfaceBorder(
+            if (extCount > 0) palette.primary.copy(alpha = 0.7f) else palette.secondary.copy(alpha = 0.5f)
           ),
         modifier =
           Modifier.minimumInteractiveComponentSize()
@@ -276,11 +268,9 @@ fun ModelPickerBottomSheet(
   val palette = LocalRiftPalette.current
   val compactIcons = LocalIconSizePreset.current == IconSizePreset.COMPACT
   val sheetIconSize = if (compactIcons) 15.dp else 19.dp
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = palette.surfaceNavy,
+    containerColor = palette.surface,
     contentColor = palette.textPrimary,
     modifier = Modifier.testTag("model_picker_sheet"),
   ) {
@@ -335,7 +325,7 @@ fun ModelPickerBottomSheet(
             onDismiss()
             onOpenApiKeys()
           },
-          border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.75f)),
+          border = minimalSurfaceBorder(palette.primary.copy(alpha = 0.75f)),
           modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("model_picker_manage_keys_button"),
         ) {
           Icon(Icons.Default.Key, contentDescription = null, tint = palette.primaryBright, modifier = Modifier.size(sheetIconSize))
@@ -430,8 +420,8 @@ private fun ModelOptionRow(
     }
   Surface(
     shape = MaterialTheme.shapes.medium,
-    color = if (isSelected) palette.secondary.copy(alpha = 0.14f) else palette.surfaceHigh,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
+    color = if (isSelected) palette.surfaceHighest else palette.surfaceHigh,
+    border = minimalSurfaceBorder(borderColor, width = if (isSelected) 1.5.dp else 1.dp),
     modifier =
       Modifier.fillMaxWidth()
         .minimumInteractiveComponentSize()
@@ -509,8 +499,8 @@ private fun ModelOptionRow(
 private fun StatusTagPill(text: String, color: Color) {
   Surface(
     shape = RoundedCornerShape(999.dp),
-    color = color.copy(alpha = 0.16f),
-    border = BorderStroke(1.dp, color.copy(alpha = 0.55f)),
+    color = color.copy(alpha = 0.14f),
+    border = minimalSurfaceBorder(color.copy(alpha = 0.55f)),
   ) {
     Text(
       text = text,
@@ -532,11 +522,9 @@ fun FreeApiKeysBottomSheet(
   onDismiss: () -> Unit,
 ) {
   val palette = LocalRiftPalette.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = palette.surfaceNavy,
+    containerColor = palette.surface,
     contentColor = palette.textPrimary,
     modifier = Modifier.testTag("free_api_keys_sheet"),
   ) {
@@ -644,15 +632,13 @@ private fun ProviderKeyCard(
     shape = MaterialTheme.shapes.medium,
     color = palette.surfaceHigh,
     border =
-      BorderStroke(
-        1.dp,
-        if (hasSavedKey) AdvantageEmerald.copy(alpha = 0.6f)
-        else palette.outline,
+      minimalSurfaceBorder(
+        if (hasSavedKey) AdvantageEmerald.copy(alpha = 0.6f) else palette.outline
       ),
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier.padding(12.dp),
+      modifier = Modifier.padding(14.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Row(
@@ -757,7 +743,7 @@ private fun ProviderKeyCard(
               keyInput = ""
               onClear()
             },
-            border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.7f)),
+            border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.7f)),
             modifier =
               Modifier.minimumInteractiveComponentSize()
                 .testTag("api_key_clear_button_${provider.name}"),
@@ -781,10 +767,9 @@ private fun ProviderKeyCard(
             if (res.isValid) AdvantageEmerald.copy(alpha = 0.14f)
             else ThreatCrimson.copy(alpha = 0.14f),
           border =
-            BorderStroke(
-              1.dp,
+            minimalSurfaceBorder(
               if (res.isValid) AdvantageEmerald.copy(alpha = 0.6f)
-              else ThreatCrimson.copy(alpha = 0.6f),
+              else ThreatCrimson.copy(alpha = 0.6f)
             ),
           modifier = Modifier.fillMaxWidth().testTag("api_key_test_result_${provider.name}"),
         ) {

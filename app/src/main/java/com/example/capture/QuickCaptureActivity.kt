@@ -18,6 +18,11 @@ class QuickCaptureActivity : Activity() {
     val container = AppContainer.getInstance(applicationContext)
     if (container.quickScanCoordinator.uiState.value.isQuickCaptureActive) {
       QuickCaptureService.triggerCapture(applicationContext, delayMs = 450L)
+    } else if (container.overlayHubCoordinator.state.value.isServiceRunning) {
+      container.overlayHubCoordinator.setExpanded(
+        expanded = true,
+        tab = com.example.data.model.OverlayHubTab.SCAN,
+      )
     } else {
       val openIntent =
         Intent(this, MainActivity::class.java).apply {

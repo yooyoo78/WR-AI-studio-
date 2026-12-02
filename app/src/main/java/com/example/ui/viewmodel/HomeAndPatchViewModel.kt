@@ -565,6 +565,51 @@ class HomeAndPatchViewModel(
     viewModelScope.launch { preferencesRepository.setHasSeenMiniWindowTutorial(seen) }
   }
 
+  fun setOverlayRatioPreset(preset: com.example.data.model.OverlayWindowRatioPreset) {
+    viewModelScope.launch { preferencesRepository.setOverlayRatioPreset(preset) }
+  }
+
+  fun cycleOverlayRatioPreset() {
+    viewModelScope.launch {
+      val current = preferencesRepository.preferencesFlow.first().overlayRatioPreset
+      preferencesRepository.setOverlayRatioPreset(current.next())
+    }
+  }
+
+  fun setOverlaySizePreset(preset: com.example.data.model.OverlaySizePreset) {
+    viewModelScope.launch { preferencesRepository.setOverlaySizePreset(preset) }
+  }
+
+  fun cycleOverlaySizePreset() {
+    viewModelScope.launch {
+      val current = preferencesRepository.preferencesFlow.first().overlaySizePreset
+      preferencesRepository.setOverlaySizePreset(current.next())
+    }
+  }
+
+  fun setOverlayWindowOpacity(opacity: Float) {
+    viewModelScope.launch { preferencesRepository.setOverlayWindowOpacity(opacity) }
+  }
+
+  fun setOverlayZeroOcclusionScan(enabled: Boolean) {
+    viewModelScope.launch { preferencesRepository.setOverlayZeroOcclusionScan(enabled) }
+  }
+
+  fun setOverlayCornerAnchor(anchor: com.example.data.model.OverlayCornerAnchor) {
+    viewModelScope.launch { preferencesRepository.setOverlayCornerAnchor(anchor) }
+  }
+
+  fun cycleOverlayCornerAnchor() {
+    viewModelScope.launch {
+      val current = preferencesRepository.preferencesFlow.first().overlayCornerAnchor
+      preferencesRepository.setOverlayCornerAnchor(current.next())
+    }
+  }
+
+  fun setOverlayCountdownSeconds(seconds: Int) {
+    viewModelScope.launch { preferencesRepository.setOverlayCountdownSeconds(seconds) }
+  }
+
   fun clearCoachCache() {
     viewModelScope.launch {
       geminiCoachService?.clearPersistentCache() ?: gameDao?.clearAllCoachCache()

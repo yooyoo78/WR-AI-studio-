@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -59,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.LocalRiftPalette
+import com.example.ui.theme.minimalSurfaceBorder
 
 private data class MiniTutorialStep(
   val icon: ImageVector,
@@ -76,66 +76,66 @@ private val MINI_TUTORIAL_STEPS =
   listOf(
     MiniTutorialStep(
       icon = Icons.Default.PictureInPictureAlt,
-      titleEn = "1. Launch Mini-Window Beside Wild Rift",
-      titleTh = "1. เปิดโหมดหน้าต่างเล็กคู่กับเกม Wild Rift",
-      subtitleEn = "Keep counter builds, 1v5 defense, and combos visible without tabbing away.",
-      subtitleTh = "ดูของแก้ทาง คอมโบ และแผนรับมือได้ทันทีโดยไม่ต้องสลับหน้าจอจนหลุดโฟกัส",
+      titleEn = "1. Curated 3-Tab Corner Bubble Card",
+      titleTh = "1. การ์ดลอยมุมจอ Bubble 3 แท็บหลัก",
+      subtitleEn = "Compact floating card docked cleanly to a corner — Scan, AI Coach & Counter/Build.",
+      subtitleTh = "การ์ดลอยกะทัดรัดชิดมุมจอ อ่านไวไม่บังแมพ คัดเฉพาะ 3 แท็บสำคัญ: สแกน • AI โค้ช • แก้ทาง/ของ",
       bulletsEn =
         listOf(
-          "Toggle Mini-Window via the top-right PiP icon or in Settings.",
-          "Open Android Recents → tap WR-AI icon → choose Pop-up View (Floating) or Split-Screen.",
-          "Resize the floating corner above the river / scoreboard area so the minimap stays clear.",
+          "Tap the Bubble icon in TopBar, Home Shortcuts, or Settings to launch the corner-docked card.",
+          "Inside each tab, read 3-line tactical summaries paired with horizontal item, rune, and spell icon strips.",
+          "Tap the Sliders button in the card header to pick any corner (Top-Right / Top-Left / Bottom), S/M/L size, or opacity.",
         ),
       bulletsTh =
         listOf(
-          "กดไอคอนหน้าต่างเล็ก (PiP) ที่มุมขวาบนของแอพ หรือสลับเปิดได้ในหน้า Settings",
-          "เปิดหน้า Recents ของมือถือ → แตะไอคอนแอพ → เลือก Pop-up View (หน้าต่างลอย) หรือ Split-Screen",
-          "ลากมุมหน้าต่างลอยวางบริเวณมุมขวาบนหรือกึ่งกลางบน เพื่อไม่ให้บัง Minimap และปุ่มสกิล",
+          "แตะปุ่ม Bubble บนแถบด้านบน หน้าหลัก หรือ Settings เพื่อเปิดการ์ดลอยมุมขวาบนเหนือเกม",
+          "แต่ละแท็บแสดงการ์ดสรุปสั้น 3 บรรทัดคู่แถวไอคอนบิลด์/รูน/สเปล อ่านรู้เรื่องใน 2 วินาทีโดยไม่ต้องไถจอยาว",
+          "กดไอคอนปรับตั้งบนหัวการ์ด เพื่อย้ายมุมยึดจอ (ขวาบน/ซ้ายบน/ขวาล่าง/ซ้ายล่าง), ปรับขนาด S/M/L และความทึบได้ทันที",
         ),
-      tipEn = "Tip: Works during Champ Select, Loading Screen, or when recalling to base.",
-      tipTh = "ทริค: เหมาะมากช่วง Draft เลือกตัว โหลดเข้าเกม และช่วงวาร์ปกลับบ้านซื้อไอเทม",
+      tipEn = "Tip: Need Draft, Match Journal, or Patch Center? Tap 'Full App' inside the quick tuning drawer.",
+      tipTh = "ทริค: ต้องการใช้ Draft หรือ Patch Center กดปุ่ม 'แอพเต็ม' ในเมนูปรับมุมหัวการ์ดได้ตลอด",
     ),
     MiniTutorialStep(
       icon = Icons.Default.CameraAlt,
-      titleEn = "2. Fast Live-Match Scanning & Compact Icons",
-      titleTh = "2. อ่านไวตอนเล่นจริงด้วย Quick Scan & ไอคอนกะทัดรัด",
-      subtitleEn = "Mini-Window automatically condenses padding and keeps key actions 1 tap away.",
-      subtitleTh = "โหมดหน้าต่างเล็กจะย่อระยะขอบอัตโนมัติ ให้เห็นไอเทมแก้ทางและสถิติสำคัญในหน้าจอเดียว",
+      titleEn = "2. Countdown Zero-Occlusion Scan",
+      titleTh = "2. นับถอยหลังซ่อนแอพ สแกนไร้การบัง",
+      subtitleEn = "Short 2s countdown minimizes Hub, hides both Bubble & Card, then captures Wild Rift cleanly.",
+      subtitleTh = "กดสแกนแล้วจะนับถอยหลังสั้นๆ 2 -> 1 ซ่อนทั้ง Bubble และแผงการ์ด เพื่อให้เก็บภาพเกมได้เต็มจอ 100%",
       bulletsEn =
         listOf(
-          "Tap Quick Scan (Camera icon) to scan the loading screen or scoreboard for instant counter items.",
-          "Use Compact Icon Size in Settings so skill orders, builds, and rune slots fit cleanly.",
-          "Check the 1v5 Analyzer Threat Meter to pick Anti-Heal, QSS, or Stasis before Dragon spawns.",
+          "Tap '2s Countdown Scan' inside the Scan card (or long-press the Bubble -> Camera) during Draft or Scoreboard.",
+          "The Bubble shows 2 -> 1, then both Bubble & Card vanish briefly so zero app UI enters your screenshot.",
+          "Once captured, the card pops back with 1-tap buttons to jump straight to Counter/Build or AI Coach.",
         ),
       bulletsTh =
         listOf(
-          "กดปุ่ม Quick Scan (รูปกล้องด้านบน) เพื่อสแกนหน้าจอโหลดเกมหรือ Tab คะแนนแล้วคำนวณของแก้ทางทันที",
-          "แนะนำให้ใช้ขนาดไอคอน 'กะทัดรัด (Compact)' ใน Settings เพื่ออ่านชื่อไอเทมและลำดับสกิลได้ครบในหน้าต่างเล็ก",
-          "เปิด 1v5 Analyzer ดูเกจอันตราย (Anti-Heal / กัน CC / Stasis) ให้พร้อมก่อนมังกรเกิด",
+          "กดปุ่ม 'สแกนนับถอยหลัง 2 วิ' ในแท็บสแกน หรือกดค้างที่ Bubble -> กล้อง ช่วง Draft หรือหน้าสรุปคะแนน",
+          "Bubble จะนับ 2 -> 1 แล้วซ่อนทั้ง Bubble และการ์ดชั่วคราว ภาพสกรีนช็อตที่ได้จะไม่มีตัวแอพติดบังจอ",
+          "สแกนเสร็จการ์ดจะเด้งกลับมาพร้อมปุ่มส่งผลไป 'แก้ทาง/ของ' และ 'AI โค้ช' ในคลิกเดียว",
         ),
-      tipEn = "Tip: Tap any item or skill icon to pop open a concise stat summary box.",
-      tipTh = "ทริค: แตะที่ไอคอนไอเทมหรือสกิลตัวไหนก็ได้ เพื่อเปิดกล่องสรุปค่าพลังแบบย่อทันที",
+      tipEn = "Tip: Prefer instant capture? Switch Countdown to 0s inside the header tuning drawer or Settings.",
+      tipTh = "ทริค: ปรับสลับระหว่าง 'นับถอยหลัง 2 วิ' กับ 'ซ่อนทันที 0 วิ' ได้ในหัวการ์ดหรือหน้า Settings",
     ),
     MiniTutorialStep(
       icon = Icons.AutoMirrored.Filled.HelpOutline,
-      titleEn = "3. Exit Anytime or Replay This Guide",
-      titleTh = "3. สลับกลับจอปกติ หรือเปิดดูคู่มือซ้ำได้ตลอด",
-      subtitleEn = "You stay in full control between pre-game theorycrafting and live matches.",
-      subtitleTh = "สลับโหมดกลับไป-มาได้ในคลิกเดียว ไม่ต้องกลัวค้างในขนาดเล็ก",
+      titleEn = "3. Collapse, Drag, or Exit Anytime",
+      titleTh = "3. ย่อเป็น Bubble, ย้ายมุม หรือปิดได้ทุกเมื่อ",
+      subtitleEn = "Keep teamfights clear — collapse to a tiny edge Bubble between waves.",
+      subtitleTh = "ช่วงเข้าไฟต์กดย่อเหลือแค่ Bubble เล็กๆ แล้วค่อยกางอ่าน 3 บรรทัดตอนเดินเลนหรือวาร์ปกลับบ้าน",
       bulletsEn =
         listOf(
-          "Tap the Exit Mini-Window icon (top bar) to restore full-width layout right after your match.",
-          "Whenever Mini-Window is active, a '?' help button appears in the top bar to replay these steps.",
-          "You can also re-open this tutorial anytime inside Settings → In-Game Mini-Window Mode.",
+          "Tap Minimize in the header (or press Back) to shrink back into the edge Bubble.",
+          "Drag the grip on the left side of the header to reposition the card anywhere cleanly.",
+          "Tap 'X' in the header, Bubble quick menu, or ongoing notification to close Overlay Mode.",
         ),
       bulletsTh =
         listOf(
-          "หลังจบเกม กดไอคอนย่อ-ขยายมุมขวาบนอีกครั้งเพื่อคืนค่าขนาดเต็มจอทันที",
-          "เมื่อเปิดโหมดหน้าต่างเล็ก ปุ่ม '?' จะแสดงบนแถบด้านบนให้กดดูคู่มือนี้ซ้ำได้ทุกเวลา",
-          "หรือกดปุ่ม 'ดูคู่มือวิธีใช้' ในหน้า Settings ตรงหัวข้อ In-Game Mini-Window Mode ได้เช่นกัน",
+          "กดปุ่มย่อมุมขวาบนของหัวการ์ด (หรือปุ่ม Back) เพื่อหดกลับเป็น Bubble เล็กริมขอบจอได้ทันที",
+          "ลากแถบจับด้านซ้ายของหัวการ์ดเพื่อขยับตำแหน่งอิสระ หรือกดปุ่มมุมจอเพื่อสลับมุมอัตโนมัติ",
+          "กดปุ่ม 'X' ที่หัวการ์ด, เมนูด่วนบน Bubble หรือจาก Notification เพื่อปิดโหมดลอยเมื่อเลิกเล่น",
         ),
-      tipEn = "Ready! Switch on High-Contrast Card Borders if you play under bright daylight.",
-      tipTh = "พร้อมลุย! แนะนำเปิด 'เส้นขอบการ์ดคอนทราสต์สูง' เพิ่มเติมหากเล่นในที่แสงจ้า",
+      tipEn = "Ready! Toggle anytime via the '?' icon in TopBar, Settings, or the header tuning drawer.",
+      tipTh = "พร้อมลุย! เปิดดูคู่มือนี้ซ้ำได้เสมอจากปุ่ม '?' ด้านบน, Settings หรือในแถบปรับตั้งของการ์ด",
     ),
   )
 
@@ -148,6 +148,7 @@ fun MiniWindowTutorialOverlay(
   BackHandler(onBack = onDismiss)
 
   val palette = LocalRiftPalette.current
+  val inOverlay = LocalOverlayContainerMode.current
   var stepIndex by remember { mutableIntStateOf(0) }
   val steps = MINI_TUTORIAL_STEPS
   val step = steps[stepIndex]
@@ -157,7 +158,7 @@ fun MiniWindowTutorialOverlay(
     modifier =
       Modifier.fillMaxSize()
         .background(Color.Black.copy(alpha = 0.76f))
-        .windowInsetsPadding(WindowInsets.safeDrawing)
+        .then(if (inOverlay) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         .padding(horizontal = 12.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
@@ -172,9 +173,10 @@ fun MiniWindowTutorialOverlay(
     )
     Surface(
       shape = RoundedCornerShape(18.dp),
-      color = palette.surfaceNavy,
-      border = BorderStroke(1.6.dp, palette.primaryBright.copy(alpha = 0.85f)),
-      tonalElevation = 8.dp,
+      color = palette.surface,
+      border = minimalSurfaceBorder(palette.primaryBright.copy(alpha = 0.85f), width = 1.5.dp),
+      tonalElevation = 0.dp,
+      shadowElevation = 14.dp,
       modifier =
         Modifier.fillMaxWidth()
           .widthIn(max = 520.dp)
@@ -197,8 +199,8 @@ fun MiniWindowTutorialOverlay(
             ) {
               Surface(
                 shape = CircleShape,
-                color = palette.primary.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.7f)),
+                color = palette.primary.copy(alpha = 0.16f),
+                border = minimalSurfaceBorder(palette.primary.copy(alpha = 0.7f)),
                 modifier = Modifier.size(36.dp),
               ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -274,8 +276,8 @@ fun MiniWindowTutorialOverlay(
               Spacer(modifier = Modifier.height(8.dp))
               Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = palette.surface,
-                border = BorderStroke(1.dp, palette.outlineHighContrast.copy(alpha = 0.7f)),
+                color = palette.surfaceHigh,
+                border = minimalSurfaceBorder(palette.outlineHighContrast.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth(),
               ) {
                 Row(
@@ -285,8 +287,8 @@ fun MiniWindowTutorialOverlay(
                 ) {
                   Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = palette.surfaceHigh,
-                    border = BorderStroke(1.dp, palette.outline),
+                    color = palette.surface,
+                    border = minimalSurfaceBorder(palette.outline),
                     modifier = Modifier.weight(1.35f).height(46.dp),
                   ) {
                     Column(
@@ -310,8 +312,8 @@ fun MiniWindowTutorialOverlay(
                   }
                   Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = palette.primaryContainer,
-                    border = BorderStroke(1.25.dp, palette.primaryBright),
+                    color = palette.surfaceHighest,
+                    border = minimalSurfaceBorder(palette.primaryBright, width = 1.25.dp),
                     modifier = Modifier.weight(1f).height(46.dp),
                   ) {
                     Column(
@@ -344,12 +346,12 @@ fun MiniWindowTutorialOverlay(
               bullets.forEachIndexed { idx, line ->
                 Surface(
                   shape = RoundedCornerShape(10.dp),
-                  color = palette.surface,
-                  border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.85f)),
+                  color = palette.surfaceHigh,
+                  border = minimalSurfaceBorder(palette.outline.copy(alpha = 0.85f)),
                   modifier = Modifier.fillMaxWidth(),
                 ) {
                   Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                   ) {
@@ -382,8 +384,8 @@ fun MiniWindowTutorialOverlay(
 
             Surface(
               shape = RoundedCornerShape(10.dp),
-              color = palette.secondaryContainer.copy(alpha = 0.55f),
-              border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.7f)),
+              color = palette.surfaceHighest,
+              border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.7f)),
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(
@@ -420,7 +422,7 @@ fun MiniWindowTutorialOverlay(
               if (stepIndex > 0) {
                 OutlinedButton(
                   onClick = { stepIndex -= 1 },
-                  border = BorderStroke(1.dp, palette.outlineHighContrast),
+                  border = minimalSurfaceBorder(palette.outlineHighContrast),
                   modifier =
                     Modifier.minimumInteractiveComponentSize().testTag("mini_tutorial_prev"),
                 ) {

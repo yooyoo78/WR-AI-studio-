@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +48,8 @@ import com.example.data.model.SpellData
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
+import com.example.ui.theme.LocalRiftPalette
+import com.example.ui.theme.minimalSurfaceBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -81,7 +82,7 @@ fun ItemPickerBottomSheet(
         .sortedWith(compareBy<ItemData> { it.category.ordinal }.thenBy { it.cost }.thenBy { it.nameEn })
     }
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("item_picker_sheet"),
@@ -137,6 +138,7 @@ fun ItemPickerBottomSheet(
       ) {
         items(filtered, key = { it.id }) { item ->
           val isSelected = item.id in selectedIds
+          val palette = LocalRiftPalette.current
           Surface(
             modifier =
               Modifier.fillMaxWidth()
@@ -144,12 +146,11 @@ fun ItemPickerBottomSheet(
                 .clickable { onSelectItem(item) }
                 .testTag("pick_item_${item.id}"),
             color =
-              if (isSelected) HextechGold.copy(alpha = 0.16f)
-              else MaterialTheme.colorScheme.surfaceContainer,
+              if (isSelected) palette.surfaceHighest
+              else palette.surfaceHigh,
             border =
-              BorderStroke(
-                1.dp,
-                if (isSelected) HextechGold else MaterialTheme.colorScheme.outline,
+              minimalSurfaceBorder(
+                if (isSelected) HextechGold else palette.outline
               ),
           ) {
             Row(
@@ -243,7 +244,7 @@ fun RunePickerBottomSheet(
         .sortedWith(compareBy<RuneData> { it.tree }.thenBy { it.slotType }.thenBy { it.nameEn })
     }
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("rune_picker_sheet"),
@@ -287,6 +288,7 @@ fun RunePickerBottomSheet(
       ) {
         items(filtered, key = { it.id }) { rune ->
           val isSelected = rune.id in selectedIds
+          val palette = LocalRiftPalette.current
           Surface(
             modifier =
               Modifier.fillMaxWidth()
@@ -294,12 +296,11 @@ fun RunePickerBottomSheet(
                 .clickable { onSelectRune(rune) }
                 .testTag("pick_rune_${rune.id}"),
             color =
-              if (isSelected) HextechGold.copy(alpha = 0.16f)
-              else MaterialTheme.colorScheme.surfaceContainer,
+              if (isSelected) palette.surfaceHighest
+              else palette.surfaceHigh,
             border =
-              BorderStroke(
-                1.dp,
-                if (isSelected) HextechGold else MaterialTheme.colorScheme.outline,
+              minimalSurfaceBorder(
+                if (isSelected) HextechGold else palette.outline
               ),
           ) {
             Row(
@@ -346,7 +347,7 @@ fun SpellPickerBottomSheet(
   onDismiss: () -> Unit,
 ) {
   BackHandler(onBack = onDismiss)
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("spell_picker_sheet"),
@@ -372,6 +373,7 @@ fun SpellPickerBottomSheet(
       ) {
         items(spells, key = { it.id }) { spell ->
           val isSelected = spell.id in selectedIds
+          val palette = LocalRiftPalette.current
           Surface(
             modifier =
               Modifier.fillMaxWidth()
@@ -379,12 +381,11 @@ fun SpellPickerBottomSheet(
                 .clickable { onSelectSpell(spell) }
                 .testTag("pick_spell_${spell.id}"),
             color =
-              if (isSelected) ArcaneCyan.copy(alpha = 0.16f)
-              else MaterialTheme.colorScheme.surfaceContainer,
+              if (isSelected) palette.surfaceHighest
+              else palette.surfaceHigh,
             border =
-              BorderStroke(
-                1.dp,
-                if (isSelected) ArcaneCyan else MaterialTheme.colorScheme.outline,
+              minimalSurfaceBorder(
+                if (isSelected) ArcaneCyan else palette.outline
               ),
           ) {
             Row(

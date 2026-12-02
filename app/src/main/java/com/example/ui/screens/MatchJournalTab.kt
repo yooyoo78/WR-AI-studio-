@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,10 +63,11 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurface
 import com.example.ui.theme.LocalInGameMiniMode
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -91,8 +91,8 @@ fun MatchJournalTab(
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().testTag("match_journal_lazy_column"),
-    contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-    verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 10.dp),
+    contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+    verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 14.dp),
   ) {
     // Primary Scan CTA (compact header)
     item {
@@ -182,10 +182,11 @@ fun MatchJournalTab(
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               items(summary.perChampionStats.take(6), key = { it.championId }) { cStat ->
+                val palette = LocalRiftPalette.current
                 Surface(
                   shape = MaterialTheme.shapes.small,
-                  color = MaterialTheme.colorScheme.surface,
-                  border = BorderStroke(0.75.dp, HextechGold.copy(alpha = 0.4f)),
+                  color = palette.surfaceHigh,
+                  border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.4f)),
                 ) {
                   Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                     Text(
@@ -313,11 +314,10 @@ fun MatchJournalTab(
 
   selectedEntry?.let { entry ->
     val champ = championsById[entry.championId]
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    val palette = LocalRiftPalette.current
+    com.example.ui.components.AdaptiveModalSheet(
       onDismissRequest = { selectedEntry = null },
-      sheetState = sheetState,
-      containerColor = HextechSurface,
+      containerColor = palette.surface,
     ) {
       Column(
         modifier =
@@ -448,10 +448,11 @@ private fun JournalMetricChip(
   accent: Color,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRiftPalette.current
   Surface(
     shape = MaterialTheme.shapes.small,
-    color = accent.copy(alpha = 0.12f),
-    border = BorderStroke(0.75.dp, accent.copy(alpha = 0.45f)),
+    color = palette.surfaceHigh,
+    border = minimalSurfaceBorder(accent.copy(alpha = 0.45f)),
     modifier = modifier,
   ) {
     Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {

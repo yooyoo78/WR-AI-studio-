@@ -219,6 +219,10 @@ class CoachViewModel(
         initialValue = CoachUiState(),
       )
 
+  @Volatile
+  var consumerRole: com.example.overlay.LiveCaptureConsumer =
+    com.example.overlay.LiveCaptureConsumer.MAIN_ACTIVITY
+
   init {
     viewModelScope.launch {
       appContainer.sharedMatchupContext.collect { ctx ->
@@ -237,7 +241,17 @@ class CoachViewModel(
 
     viewModelScope.launch {
       appContainer.quickScanCoordinator.liveCoachFrames.collect { bitmap ->
-        analyzeLiveBitmap(bitmap)
+        val activeConsumer = appContainer.overlayHubCoordinator.liveConsumer.value
+        val overlayRunning = appContainer.overlayHubCoordinator.state.value.isServiceRunning
+        val shouldConsume =
+          if (consumerRole == com.example.overlay.LiveCaptureConsumer.OVERLAY_HUB) {
+            overlayRunning && activeConsumer == com.example.overlay.LiveCaptureConsumer.OVERLAY_HUB
+          } else {
+            !overlayRunning || activeConsumer == com.example.overlay.LiveCaptureConsumer.MAIN_ACTIVITY
+          }
+        if (shouldConsume) {
+          analyzeLiveBitmap(bitmap)
+        }
       }
     }
   }

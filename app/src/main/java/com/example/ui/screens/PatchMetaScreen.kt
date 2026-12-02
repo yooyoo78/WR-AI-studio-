@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,11 +74,12 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurface
 import com.example.ui.theme.LocalInGameMiniMode
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.HomeUiState
 import com.example.ui.viewmodel.PatchActionStatus
 import java.text.SimpleDateFormat
@@ -121,19 +121,33 @@ fun PatchMetaScreen(
   var activeSheet by remember { mutableStateOf<PatchDetailSheetType?>(null) }
   var showSampleSchema by remember { mutableStateOf(false) }
 
-  val openJsonLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-      if (uri != null) {
-        onImportJsonUri(uri)
-      }
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val inOverlay = com.example.ui.components.LocalOverlayContainerMode.current
+  val launchOpenJson =
+    com.example.ui.components.rememberSafeOpenDocumentLauncher(context) { uri ->
+      onImportJsonUri(uri)
     }
 
   val activePatchVersion =
     homeState.preferences.activePatchLabel.ifBlank { homeState.activePatch?.version ?: "7.3f" }
 
+  val palette = LocalRiftPalette.current
   Scaffold(
+    containerColor = MaterialTheme.colorScheme.background,
+    contentWindowInsets =
+      if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+      else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
     topBar = {
       TopAppBar(
+        colors =
+          androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = palette.textPrimary,
+            navigationIconContentColor = palette.textSecondary,
+          ),
+        windowInsets =
+          if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+          else androidx.compose.material3.TopAppBarDefaults.windowInsets,
         title = { Text(strings.patchCenterTitle) },
         navigationIcon = {
           IconButton(
@@ -152,8 +166,8 @@ fun PatchMetaScreen(
     ) {
       LazyColumn(
         modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("patch_lazy_column"),
-        contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 12.dp),
+        contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 14.dp),
       ) {
         // 1. Clean Overview Card: ONLY Current Active Patch + Live Version Check Mode
         item {
@@ -348,11 +362,9 @@ fun PatchMetaScreen(
 
   when (activeSheet) {
     PatchDetailSheetType.NOTES -> {
-      val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-      ModalBottomSheet(
+      com.example.ui.components.AdaptiveModalSheet(
         onDismissRequest = { activeSheet = null },
-        sheetState = sheetState,
-        containerColor = HextechSurface,
+        containerColor = palette.surface,
       ) {
         LazyColumn(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("patch_notes_detail_sheet"),
@@ -420,11 +432,9 @@ fun PatchMetaScreen(
     }
 
     PatchDetailSheetType.OTA -> {
-      val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-      ModalBottomSheet(
+      com.example.ui.components.AdaptiveModalSheet(
         onDismissRequest = { activeSheet = null },
-        sheetState = sheetState,
-        containerColor = HextechSurface,
+        containerColor = palette.surface,
       ) {
         ProvideSafeTextToolbar {
         val sheetFocusManager = LocalFocusManager.current
@@ -572,9 +582,9 @@ fun PatchMetaScreen(
                   val diff = dl.diff
                   Spacer(modifier = Modifier.height(10.dp))
                   Surface(
-                    color = HextechGold.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.65f)),
-                    shape = MaterialTheme.shapes.small,
+                    color = palette.surfaceHigh,
+                    border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.65f)),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth().testTag("ota_diff_card"),
                   ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -677,11 +687,9 @@ fun PatchMetaScreen(
     }
 
     PatchDetailSheetType.TOOLS -> {
-      val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-      ModalBottomSheet(
+      com.example.ui.components.AdaptiveModalSheet(
         onDismissRequest = { activeSheet = null },
-        sheetState = sheetState,
-        containerColor = HextechSurface,
+        containerColor = palette.surface,
       ) {
         LazyColumn(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("patch_tools_sheet"),
@@ -693,7 +701,7 @@ fun PatchMetaScreen(
               Text(text = strings.patchImportTitle, style = MaterialTheme.typography.titleMedium)
               Spacer(modifier = Modifier.height(8.dp))
               Button(
-                onClick = { openJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                onClick = { launchOpenJson(arrayOf("application/json", "text/plain", "*/*")) },
                 modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("import_patch_json_button"),
               ) {
                 Icon(Icons.Default.FileOpen, contentDescription = null)

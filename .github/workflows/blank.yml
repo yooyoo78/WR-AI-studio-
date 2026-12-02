@@ -39,6 +39,7 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --install "platforms;android-36.1" > /dev/null 2>&1 || true
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Generate CI debug signing keystore
@@ -79,6 +80,15 @@ jobs:
           gradle --version
           sdkmanager --list_installed
 
+      # Cache Robolectric pre-instrumented Android SDK jars across workflow runs
+      - name: Cache Robolectric SDK artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
       # Robolectric tests targeting Android API 36 require Java 21.
       - name: Run Android unit tests
         run: >-
@@ -94,6 +104,9 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Run Android Lint
+        run: gradle :app:lintDebug --no-daemon --stacktrace
 
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace

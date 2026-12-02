@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,11 +41,12 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurface
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 
 @Composable
 fun TopThreatSpotlightCard(
@@ -244,9 +244,9 @@ fun EnemyMatchupCard(
       }
       Spacer(modifier = Modifier.width(6.dp))
       Surface(
-        color = verdictColor.copy(alpha = 0.16f),
+        color = verdictColor.copy(alpha = 0.14f),
         shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(0.75.dp, verdictColor.copy(alpha = 0.45f)),
+        border = minimalSurfaceBorder(verdictColor.copy(alpha = 0.45f)),
       ) {
         Text(
           text = verdictLabel,
@@ -268,11 +268,10 @@ fun MatchupDetailBottomSheet(
   onOpenChampionProfile: (String) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  ModalBottomSheet(
+  val palette = LocalRiftPalette.current
+  com.example.ui.components.AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = HextechSurface,
+    containerColor = palette.surface,
   ) {
     Column(
       modifier =
@@ -305,15 +304,15 @@ fun MatchupDetailBottomSheet(
 
       Surface(
         shape = MaterialTheme.shapes.medium,
-        color = WarningAmber.copy(alpha = 0.1f),
-        border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.45f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(WarningAmber.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Text(
           text = analysis.dangerAbilities(lang),
           style = MaterialTheme.typography.bodyMedium,
           color = WarningAmber,
-          modifier = Modifier.padding(12.dp),
+          modifier = Modifier.padding(14.dp),
         )
       }
 
@@ -348,8 +347,8 @@ fun MatchupConfidenceBadge(
   val color = if (isVerified) AdvantageEmerald else ArcaneCyan
   Surface(
     shape = RoundedCornerShape(6.dp),
-    color = color.copy(alpha = 0.14f),
-    border = BorderStroke(0.6.dp, color.copy(alpha = 0.45f)),
+    color = color.copy(alpha = 0.12f),
+    border = minimalSurfaceBorder(color.copy(alpha = 0.45f)),
     modifier = modifier,
   ) {
     Row(

@@ -30,14 +30,18 @@ import com.example.MainActivity
 import com.example.R
 import com.example.core.AppContainer
 import com.example.data.ai.ScreenScanOutcome
+import com.example.data.model.OverlayHubTab
+import com.example.overlay.LiveCaptureConsumer
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val TAG = "QuickCaptureService"
@@ -59,6 +63,7 @@ class QuickCaptureService : Service() {
 
   private val captureRequested = AtomicBoolean(false)
   private var projectionCallback: MediaProjection.Callback? = null
+  private var captureWatchdogJob: kotlinx.coroutines.Job? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -85,15 +90,40 @@ class QuickCaptureService : Service() {
       }
       ACTION_CAPTURE_ONCE -> {
         val delayMs = intent.getLongExtra(EXTRA_DELAY_MS, 450L)
+        val container = AppContainer.getInstance(applicationContext)
         if (mediaProjection == null || virtualDisplay == null) {
-          AppContainer.getInstance(applicationContext)
-            .quickScanCoordinator
-            .reportCaptureError("กรุณาเปิด Quick Capture (อนุญาตจับภาพหน้าจอ) ก่อนทำการแคปเร็ว")
+          container.overlayHubCoordinator.restoreAfterCleanCapture(null)
+          container.quickScanCoordinator.reportCaptureError(
+            "กรุณาเปิด Quick Capture (อนุญาตจับภาพหน้าจอ) ก่อนทำการแคปเร็ว"
+          )
           return START_NOT_STICKY
         }
+        captureWatchdogJob?.cancel()
         serviceScope.launch {
           if (delayMs > 0L) delay(delayMs)
+          val zeroOcclusion =
+            runCatching {
+              container.preferencesRepository.preferencesFlow.first().overlayZeroOcclusionScan
+            }.getOrDefault(true)
+          val overlayRunning = container.overlayHubCoordinator.state.value.isServiceRunning
+          if (zeroOcclusion && overlayRunning) {
+            container.overlayHubCoordinator.hideForCleanCapture()
+            // Allow SurfaceFlinger compositor to flush overlay-free framebuffer before grabbing frame
+            delay(220L)
+          }
           captureRequested.set(true)
+          captureWatchdogJob =
+            serviceScope.launch {
+              delay(1800L)
+              if (captureRequested.compareAndSet(true, false)) {
+                if (zeroOcclusion && overlayRunning) {
+                  container.overlayHubCoordinator.restoreAfterCleanCapture(null)
+                }
+                container.quickScanCoordinator.reportCaptureError(
+                  "หน้าจอนิ่งอยู่ ลองขยับหน้าจอเกมเล็กน้อยแล้วกดแคปอีกครั้ง"
+                )
+              }
+            }
         }
       }
       ACTION_STOP_PROJECTION -> {
@@ -105,6 +135,8 @@ class QuickCaptureService : Service() {
   }
 
   override fun onDestroy() {
+    captureWatchdogJob?.cancel()
+    AppContainer.getInstance(applicationContext).overlayHubCoordinator.restoreAfterCleanCapture(null)
     teardownProjection()
     serviceScope.cancel()
     super.onDestroy()
@@ -233,9 +265,18 @@ class QuickCaptureService : Service() {
   }
 
   private fun dispatchCapturedBitmap(bitmap: Bitmap) {
+    captureWatchdogJob?.cancel()
+    captureWatchdogJob = null
     serviceScope.launch {
       val container = AppContainer.getInstance(applicationContext)
-      if (container.quickScanCoordinator.captureTarget.value == CaptureTarget.LIVE_COACH) {
+      val overlayRunning = container.overlayHubCoordinator.state.value.isServiceRunning
+      val target = container.quickScanCoordinator.captureTarget.value
+
+      if (target == CaptureTarget.LIVE_COACH) {
+        if (overlayRunning) {
+          container.overlayHubCoordinator.setLiveConsumer(LiveCaptureConsumer.OVERLAY_HUB)
+          container.overlayHubCoordinator.restoreAfterCleanCapture(OverlayHubTab.COACH)
+        }
         container.quickScanCoordinator.dispatchLiveCoachFrame(bitmap)
         updateNotification(
           title = "Live Coach กำลังวิเคราะห์หน้าจอสด...",
@@ -244,11 +285,16 @@ class QuickCaptureService : Service() {
         return@launch
       }
 
+      if (overlayRunning) {
+        container.overlayHubCoordinator.restoreAfterCleanCapture(OverlayHubTab.SCAN)
+      }
+
       updateNotification(
         title = "กำลังสแกนแชมเปี้ยนจากหน้าจอ...",
         body = "กำลังวิเคราะห์ฝั่งเราและฝั่งตรงข้ามส่งเข้า 1v5, Draft, AI Coach",
       )
-      val outcome = container.quickScanCoordinator.scanCapturedBitmap(bitmap, openSheet = true)
+      val outcome =
+        container.quickScanCoordinator.scanCapturedBitmap(bitmap, openSheet = !overlayRunning)
       when (outcome) {
         is ScreenScanOutcome.Success -> {
           val res = outcome.result
@@ -322,6 +368,8 @@ class QuickCaptureService : Service() {
   }
 
   private fun teardownProjection(updateCoordinator: Boolean = true) {
+    captureWatchdogJob?.cancel()
+    captureWatchdogJob = null
     captureRequested.set(false)
     virtualDisplay?.release()
     virtualDisplay = null
@@ -340,7 +388,9 @@ class QuickCaptureService : Service() {
     captureThread = null
     captureHandler = null
     if (updateCoordinator) {
-      AppContainer.getInstance(applicationContext).quickScanCoordinator.setQuickCaptureActive(false)
+      val container = AppContainer.getInstance(applicationContext)
+      container.quickScanCoordinator.setQuickCaptureActive(false)
+      container.overlayHubCoordinator.restoreAfterCleanCapture(null)
     }
   }
 

@@ -3,4 +3,6 @@
     <string name="quick_scan_tile_label">WR-AI Scan</string>
     <string name="quick_capture_channel_name">WR-AI Quick Scan</string>
     <string name="quick_capture_channel_desc">Controls for quick screenshot capture and Live AI Coach screen analysis</string>
+    <string name="overlay_hub_channel_name">WR-AI Floating Bubble Hub</string>
+    <string name="overlay_hub_channel_desc">Floating Bubble &amp; Overlay-Hub controls while playing Wild Rift</string>
 </resources>

@@ -106,6 +106,7 @@ import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.RiftThemePalette
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.CoachChatMessage
 import com.example.ui.viewmodel.CoachPromptCategory
 import com.example.ui.viewmodel.CoachUiState
@@ -191,40 +192,38 @@ fun CoachScreen(
   BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     val isCompactHeight = isMiniMode || maxHeight < 520.dp
     val showSegmentIcons = maxWidth >= 430.dp
-    val outerPad = if (isCompactHeight) 6.dp else 10.dp
+    val outerPad = if (isCompactHeight) 8.dp else 14.dp
 
     Column(
       modifier =
         Modifier.fillMaxSize()
           .widthIn(max = 780.dp)
-          .padding(horizontal = outerPad, vertical = if (isCompactHeight) 4.dp else 8.dp),
-      verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 5.dp else 8.dp),
+          .padding(horizontal = outerPad, vertical = if (isCompactHeight) 3.dp else 10.dp),
+      verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 4.dp else 10.dp),
     ) {
-      // Ultra-compact single-row secondary control strip + Quick Appearance Customizer
+      // Clean borderless control bar + Quick Appearance Customizer
       Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = palette.surfaceNavy,
-        border =
-          BorderStroke(
-            width = if (highContrast) 1.4.dp else 1.dp,
-            color = if (highContrast) palette.outlineHighContrast else palette.outlineVariant,
-          ),
+        border = minimalSurfaceBorder(),
         modifier = Modifier.fillMaxWidth().testTag("coach_compact_topbar"),
       ) {
         Row(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .padding(horizontal = 6.dp, vertical = if (isCompactHeight) 2.dp else 4.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           val selectedChamp = state.selectedChampion
           Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(10.dp),
             color = palette.surface,
-            border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.8f)),
+            border = minimalSurfaceBorder(),
             modifier =
               Modifier.weight(1f)
                 .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(enabled = selectedChamp != null) { showChampPicker = true }
                 .testTag("coach_select_champion"),
           ) {
@@ -265,12 +264,12 @@ fun CoachScreen(
 
           Box {
             Surface(
-              shape = RoundedCornerShape(8.dp),
+              shape = RoundedCornerShape(10.dp),
               color = palette.surface,
-              border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.8f)),
+              border = minimalSurfaceBorder(),
               modifier =
                 Modifier.minimumInteractiveComponentSize()
-                  .clip(RoundedCornerShape(8.dp))
+                  .clip(RoundedCornerShape(10.dp))
                   .clickable { laneMenuExpanded = true }
                   .testTag("coach_select_lane_button"),
             ) {
@@ -329,11 +328,14 @@ fun CoachScreen(
 
           // 3-Way Segmented Mode Toggle (Playbook | AI | Live)
           Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = palette.surfaceHighest,
-            border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.75f)),
+            shape = RoundedCornerShape(10.dp),
+            color = palette.surface,
+            border = minimalSurfaceBorder(),
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+              modifier = Modifier.padding(2.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
               CompactModeSegment(
                 selected = selectedTab == 0,
                 label = if (lang == AppLanguage.TH) "คู่มือ" else "Guide",
@@ -372,12 +374,12 @@ fun CoachScreen(
 
           // In-Screen Quick Appearance Customizer Button (Synced with Settings)
           Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = palette.primaryContainer.copy(alpha = 0.75f),
-            border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.75f)),
+            shape = RoundedCornerShape(10.dp),
+            color = palette.surfaceHigh,
+            border = minimalSurfaceBorder(palette.primary),
             modifier =
               Modifier.minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .clickable { showAppearanceSheet = true }
                 .testTag("coach_quick_appearance_button"),
           ) {
@@ -401,28 +403,22 @@ fun CoachScreen(
       // Live Matchup Context Summary Bar (Active Champion + Lane + Enemy Threats + Journal Memory)
       Surface(
         shape = RoundedCornerShape(10.dp),
-        color = palette.surface.copy(alpha = 0.88f),
-        border =
-          BorderStroke(
-            width = if (highContrast) 1.35.dp else 1.dp,
-            color =
-              if (highContrast) palette.outlineHighContrast.copy(alpha = 0.85f)
-              else palette.outlineVariant,
-          ),
+        color = palette.surface,
+        border = minimalSurfaceBorder(),
         modifier = Modifier.fillMaxWidth().testTag("coach_matchup_summary_bar"),
       ) {
         Row(
           modifier =
             Modifier.fillMaxWidth()
-              .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 4.dp else 6.dp),
+              .padding(horizontal = 10.dp, vertical = if (isCompactHeight) 3.dp else 7.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Text(
             text = if (lang == AppLanguage.TH) "บริบท:" else "Context:",
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = palette.primaryBright,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textMuted,
             maxLines = 1,
           )
           if (state.enemyContext.isNotEmpty()) {
@@ -440,14 +436,14 @@ fun CoachScreen(
               itemsIndexed(state.enemyContext, key = { _, e -> e.id }) { _, enemy ->
                 Surface(
                   shape = RoundedCornerShape(999.dp),
-                  color = ThreatCrimson.copy(alpha = 0.14f),
-                  border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.55f)),
+                  color = palette.surfaceHigh,
+                  border = minimalSurfaceBorder(ThreatCrimson),
                   modifier =
                     Modifier.clip(RoundedCornerShape(999.dp))
                       .clickable { onOpenChampionDetail(enemy.id) },
                 ) {
                   Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                   ) {
@@ -468,8 +464,8 @@ fun CoachScreen(
           } else {
             Surface(
               shape = RoundedCornerShape(999.dp),
-              color = palette.secondary.copy(alpha = 0.12f),
-              border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.45f)),
+              color = palette.surfaceHigh,
+              border = minimalSurfaceBorder(palette.secondary),
               modifier =
                 Modifier.weight(1f, fill = false)
                   .clip(RoundedCornerShape(999.dp))
@@ -477,7 +473,7 @@ fun CoachScreen(
                   .testTag("coach_context_add_enemies"),
             ) {
               Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
@@ -504,8 +500,8 @@ fun CoachScreen(
           if (state.journalGameCount > 0) {
             Surface(
               shape = RoundedCornerShape(999.dp),
-              color = AdvantageEmerald.copy(alpha = 0.14f),
-              border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.5f)),
+              color = palette.surfaceHigh,
+              border = minimalSurfaceBorder(AdvantageEmerald),
               modifier = Modifier.testTag("coach_journal_memory_badge"),
             ) {
               Text(
@@ -513,10 +509,10 @@ fun CoachScreen(
                   if (lang == AppLanguage.TH) "จำ ${state.journalGameCount} เกม"
                   else "${state.journalGameCount} matches",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = AdvantageEmerald,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
               )
             }
           }
@@ -542,13 +538,13 @@ fun CoachScreen(
       // Optional TTS error banner (only shown if device TTS fails)
       speechState.errorMessage?.let { speechErr ->
         Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = WarningAmber.copy(alpha = 0.14f),
-          border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.6f)),
+          shape = RoundedCornerShape(10.dp),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(WarningAmber),
           modifier = Modifier.fillMaxWidth().testTag("coach_tts_error_banner"),
         ) {
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
@@ -573,7 +569,7 @@ fun CoachScreen(
         }
       }
 
-      // HERO SPOTLIGHT ADVICE VIEWPORT — 100% synced with active dark theme, font & icon density
+      // HERO SPOTLIGHT ADVICE VIEWPORT — Clean Modern Minimal Dark layered canvas
       val spotlightAccent =
         when (selectedTab) {
           0 -> palette.primary
@@ -582,30 +578,12 @@ fun CoachScreen(
         }
       Surface(
         shape = MaterialTheme.shapes.medium,
-        color = palette.background,
-        tonalElevation = 4.dp,
-        border =
-          BorderStroke(
-            width = if (highContrast) 1.8.dp else 1.4.dp,
-            color =
-              if (highContrast) palette.outlineHighContrast
-              else spotlightAccent.copy(alpha = 0.72f),
-          ),
+        color = palette.surfaceNavy,
+        tonalElevation = 0.dp,
+        border = minimalSurfaceBorder(spotlightAccent),
         modifier = Modifier.weight(1f).fillMaxWidth().testTag("coach_advice_spotlight"),
       ) {
-        Box(
-          modifier =
-            Modifier.fillMaxSize()
-              .background(
-                Brush.verticalGradient(
-                  listOf(
-                    spotlightAccent.copy(alpha = 0.14f),
-                    palette.heroTopTint.copy(alpha = 0.55f),
-                    palette.background,
-                  )
-                )
-              )
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
           when (selectedTab) {
             0 -> {
               val playbookListState = rememberLazyListState()
@@ -614,8 +592,12 @@ fun CoachScreen(
               LazyColumn(
                 state = playbookListState,
                 modifier = Modifier.fillMaxSize().testTag("coach_playbook_list"),
-                contentPadding = PaddingValues(if (isCompactHeight) 8.dp else 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 10.dp),
+                contentPadding =
+                  PaddingValues(
+                    horizontal = if (isCompactHeight) 8.dp else 12.dp,
+                    vertical = if (isCompactHeight) 6.dp else 12.dp,
+                  ),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 10.dp),
               ) {
                 item(key = "playbook_header") {
                   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -648,8 +630,8 @@ fun CoachScreen(
                       }
                       Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = palette.primary.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.5f)),
+                        color = palette.surfaceHigh,
+                        border = minimalSurfaceBorder(palette.primary),
                       ) {
                         Text(
                           text = "Patch ${state.activePatchVersion}",
@@ -684,8 +666,8 @@ fun CoachScreen(
                           val chipColor = phaseAccentColor(idx, palette)
                           Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = chipColor.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, chipColor.copy(alpha = 0.5f)),
+                            color = palette.surfaceHigh,
+                            border = minimalSurfaceBorder(chipColor),
                             modifier =
                               Modifier.clip(RoundedCornerShape(999.dp)).clickable {
                                 coroutineScope.launch {
@@ -756,8 +738,12 @@ fun CoachScreen(
               LazyColumn(
                 state = chatListState,
                 modifier = Modifier.fillMaxSize().testTag("coach_chat_list"),
-                contentPadding = PaddingValues(if (isCompactHeight) 8.dp else 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 10.dp),
+                contentPadding =
+                  PaddingValues(
+                    horizontal = if (isCompactHeight) 8.dp else 12.dp,
+                    vertical = if (isCompactHeight) 5.dp else 12.dp,
+                  ),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 5.dp else 10.dp),
               ) {
                 item(key = "prompt_categories_row") {
                   LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -766,13 +752,11 @@ fun CoachScreen(
                       Surface(
                         shape = RoundedCornerShape(999.dp),
                         color =
-                          if (selectedCat) palette.primary.copy(alpha = 0.22f)
+                          if (selectedCat) palette.primaryContainer
                           else palette.surfaceHigh,
                         border =
-                          BorderStroke(
-                            1.dp,
-                            if (selectedCat) palette.primaryBright
-                            else palette.outline.copy(alpha = 0.65f),
+                          minimalSurfaceBorder(
+                            if (selectedCat) palette.primaryBright else null
                           ),
                         modifier =
                           Modifier.clip(RoundedCornerShape(999.dp))
@@ -784,7 +768,11 @@ fun CoachScreen(
                           style = MaterialTheme.typography.labelSmall,
                           fontWeight = if (selectedCat) FontWeight.Bold else FontWeight.Medium,
                           color = if (selectedCat) palette.primaryBright else palette.textSecondary,
-                          modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                          modifier =
+                            Modifier.padding(
+                              horizontal = 10.dp,
+                              vertical = if (isCompactHeight) 3.dp else 5.dp,
+                            ),
                         )
                       }
                     }
@@ -796,8 +784,8 @@ fun CoachScreen(
                     itemsIndexed(visiblePrompts, key = { _, p -> p.id }) { idx, prompt ->
                       Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = palette.secondary.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.55f)),
+                        color = palette.surfaceHigh,
+                        border = minimalSurfaceBorder(palette.secondary),
                         modifier =
                           Modifier.clip(RoundedCornerShape(999.dp))
                             .clickable(enabled = !isBusy) { onAskGemini(prompt.fullQuestion) }
@@ -809,7 +797,11 @@ fun CoachScreen(
                           color = if (isBusy) palette.textMuted else palette.secondary,
                           maxLines = 1,
                           overflow = TextOverflow.Ellipsis,
-                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                          modifier =
+                            Modifier.padding(
+                              horizontal = 10.dp,
+                              vertical = if (isCompactHeight) 4.dp else 6.dp,
+                            ),
                         )
                       }
                     }
@@ -847,8 +839,8 @@ fun CoachScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                       Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = palette.primaryContainer.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.65f)),
+                        color = palette.primaryContainer,
+                        border = minimalSurfaceBorder(palette.primary),
                         modifier = Modifier.widthIn(max = 300.dp),
                       ) {
                         val userMsgStyle = MaterialTheme.typography.bodyMedium
@@ -856,7 +848,7 @@ fun CoachScreen(
                           text = msg.text,
                           style = userMsgStyle.copy(lineHeight = userMsgStyle.fontSize * 1.42f),
                           color = palette.primaryBright,
-                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                       }
                     }
@@ -893,7 +885,7 @@ fun CoachScreen(
                       Surface(
                         shape = MaterialTheme.shapes.medium,
                         color = palette.surfaceHigh,
-                        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.6f)),
+                        border = minimalSurfaceBorder(palette.secondary),
                         modifier = Modifier.fillMaxWidth(),
                       ) {
                         Row(
@@ -939,17 +931,17 @@ fun CoachScreen(
                     item(key = "gemini_error") {
                       Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = ThreatCrimson.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.65f)),
+                        color = palette.surface,
+                        border = minimalSurfaceBorder(ThreatCrimson),
                         modifier = Modifier.fillMaxWidth().testTag("coach_error_card"),
                       ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                           Text(
                             text = geminiState.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = ThreatCrimson,
                           )
-                          Spacer(modifier = Modifier.height(8.dp))
+                          Spacer(modifier = Modifier.height(10.dp))
                           FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -958,8 +950,8 @@ fun CoachScreen(
                               val fallbackSpec = AiModelCatalog.findById(fallbackId)
                               Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = palette.secondary.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, palette.secondary),
+                                color = palette.secondaryContainer,
+                                border = minimalSurfaceBorder(palette.secondary),
                                 modifier =
                                   Modifier.minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(8.dp))
@@ -979,8 +971,8 @@ fun CoachScreen(
                             }
                             Surface(
                               shape = RoundedCornerShape(8.dp),
-                              color = palette.primary.copy(alpha = 0.16f),
-                              border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.8f)),
+                              color = palette.primaryContainer,
+                              border = minimalSurfaceBorder(palette.primary),
                               modifier =
                                 Modifier.minimumInteractiveComponentSize()
                                   .clip(RoundedCornerShape(8.dp))
@@ -1007,8 +999,8 @@ fun CoachScreen(
                             }
                             Surface(
                               shape = RoundedCornerShape(8.dp),
-                              color = ThreatCrimson.copy(alpha = 0.2f),
-                              border = BorderStroke(1.dp, ThreatCrimson),
+                              color = palette.surfaceHigh,
+                              border = minimalSurfaceBorder(ThreatCrimson),
                               modifier =
                                 Modifier.minimumInteractiveComponentSize()
                                   .clip(RoundedCornerShape(8.dp))
@@ -1018,14 +1010,14 @@ fun CoachScreen(
                               Text(
                                 text = if (lang == AppLanguage.TH) "ลองใหม่" else "Retry",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = palette.textPrimary,
+                                color = ThreatCrimson,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                               )
                             }
                             Surface(
                               shape = RoundedCornerShape(8.dp),
-                              color = palette.primary.copy(alpha = 0.18f),
-                              border = BorderStroke(1.dp, palette.primary),
+                              color = palette.primaryContainer,
+                              border = minimalSurfaceBorder(palette.primary),
                               modifier =
                                 Modifier.minimumInteractiveComponentSize()
                                   .clip(RoundedCornerShape(8.dp))
@@ -1073,19 +1065,15 @@ fun CoachScreen(
       // Slim Bottom Input Dock (only shown on AI Coach tab)
       if (selectedTab == 1) {
         Surface(
-          shape = MaterialTheme.shapes.small,
-          color = palette.surfaceNavy,
-          border =
-            BorderStroke(
-              width = if (highContrast) 1.4.dp else 1.dp,
-              color = if (highContrast) palette.outlineHighContrast else palette.secondary.copy(alpha = 0.45f),
-            ),
+          shape = MaterialTheme.shapes.medium,
+          color = palette.surface,
+          border = minimalSurfaceBorder(palette.secondary),
           modifier = Modifier.fillMaxWidth(),
         ) {
           Row(
             modifier =
               Modifier.fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = if (isCompactHeight) 3.dp else 6.dp),
+                .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 2.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
@@ -1123,7 +1111,7 @@ fun CoachScreen(
               colors =
                 OutlinedTextFieldDefaults.colors(
                   focusedBorderColor = palette.secondary,
-                  unfocusedBorderColor = palette.outline.copy(alpha = 0.65f),
+                  unfocusedBorderColor = Color.Transparent,
                   focusedTextColor = palette.textPrimary,
                   unfocusedTextColor = palette.textPrimary,
                 ),
@@ -1209,7 +1197,7 @@ fun CoachScreen(
   }
 
   if (showCacheInfoDialog) {
-    AlertDialog(
+    com.example.ui.components.AdaptiveAlertDialog(
       onDismissRequest = { showCacheInfoDialog = false },
       containerColor = palette.surfaceNavy,
       titleContentColor = palette.primaryBright,
@@ -1275,25 +1263,25 @@ private fun CompactModeSegment(
 ) {
   val palette = LocalRiftPalette.current
   Surface(
-    shape = RoundedCornerShape(7.dp),
-    color = if (selected) accentColor.copy(alpha = 0.22f) else Color.Transparent,
-    border = if (selected) BorderStroke(1.dp, accentColor.copy(alpha = 0.8f)) else null,
+    shape = RoundedCornerShape(8.dp),
+    color = if (selected) palette.surfaceHigh else Color.Transparent,
+    border = minimalSurfaceBorder(if (selected) accentColor else null),
     modifier =
       modifier
         .minimumInteractiveComponentSize()
-        .clip(RoundedCornerShape(7.dp))
+        .clip(RoundedCornerShape(8.dp))
         .clickable(onClick = onClick),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(3.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       if (showIcon) {
         Icon(
           imageVector = icon,
           contentDescription = contentDescription,
-          tint = if (selected) accentColor else palette.textSecondary,
+          tint = if (selected) accentColor else palette.textMuted,
           modifier = Modifier.size(iconSize),
         )
       }
@@ -1301,7 +1289,7 @@ private fun CompactModeSegment(
         text = label,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-        color = if (selected) accentColor else palette.textSecondary,
+        color = if (selected) accentColor else palette.textMuted,
         maxLines = 1,
       )
     }
@@ -1328,35 +1316,30 @@ private fun AdviceSpotlightCard(
   val compactIcons = LocalIconSizePreset.current == IconSizePreset.COMPACT
   val actionIconSize = if (compactIcons) 16.dp else 21.dp
   val speakIconSize = if (compactIcons) 18.dp else 22.dp
-  val effectiveBorder =
+  val borderStroke =
     when {
-      isSpeaking -> palette.primaryBright.copy(alpha = 0.95f)
-      prefs.highContrastCards -> palette.outlineHighContrast
-      else -> accentColor.copy(alpha = 0.68f)
-    }
-  val borderWidth =
-    when {
-      isSpeaking || prefs.highContrastCards -> 1.7.dp
-      else -> 1.2.dp
+      isSpeaking -> BorderStroke(1.25.dp, palette.primaryBright.copy(alpha = 0.85f))
+      prefs.highContrastCards -> BorderStroke(1.4.dp, palette.outlineHighContrast)
+      else -> null
     }
 
   Surface(
     shape = MaterialTheme.shapes.medium,
-    color = palette.surfaceHigh,
-    tonalElevation = 3.dp,
-    border = BorderStroke(borderWidth, effectiveBorder),
+    color = palette.surface,
+    tonalElevation = 0.dp,
+    border = borderStroke,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
       Box(
         modifier =
-          Modifier.width(4.dp)
+          Modifier.width(3.dp)
             .fillMaxHeight()
-            .background(if (isSpeaking) palette.primaryBright else accentColor)
+            .background(if (isSpeaking) palette.primaryBright else accentColor.copy(alpha = 0.85f))
       )
       Column(
-        modifier = Modifier.weight(1f).padding(if (compact) 10.dp else 14.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 7.dp),
+        modifier = Modifier.weight(1f).padding(if (compact) 11.dp else 15.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -1366,15 +1349,15 @@ private fun AdviceSpotlightCard(
           Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = accentColor.copy(alpha = 0.16f),
-              border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
+              color = palette.surfaceHigh,
+              border = minimalSurfaceBorder(accentColor),
             ) {
               Row(
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
               ) {
@@ -1382,7 +1365,7 @@ private fun AdviceSpotlightCard(
                 Text(
                   text = badgeText,
                   style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.SemiBold,
                   color = accentColor,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -1392,12 +1375,12 @@ private fun AdviceSpotlightCard(
             if (!cachedBadgeText.isNullOrBlank()) {
               Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = AdvantageEmerald.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.5f)),
+                color = palette.surfaceHigh,
+                border = minimalSurfaceBorder(AdvantageEmerald),
                 modifier = Modifier.testTag("coach_cached_badge_$cardId"),
               ) {
                 Row(
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
@@ -1410,7 +1393,7 @@ private fun AdviceSpotlightCard(
                   Text(
                     text = cachedBadgeText,
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = AdvantageEmerald,
                     maxLines = 1,
                   )

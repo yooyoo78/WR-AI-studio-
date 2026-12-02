@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,11 +55,13 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.LocalInGameMiniMode
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.DraftUiState
 
 @Composable
@@ -83,8 +84,8 @@ fun DraftScreen(
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       modifier = Modifier.fillMaxSize().widthIn(max = 760.dp),
-      contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 10.dp),
+      contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 14.dp),
     ) {
       // Allied & Enemy 5v5 Board
       item {
@@ -367,9 +368,10 @@ private fun DraftFiveSlotRow(
   onRemove: (String) -> Unit,
 ) {
   val isMiniMode = LocalInGameMiniMode.current
+  val palette = LocalRiftPalette.current
   Row(
     modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(if (isMiniMode) 4.dp else 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(if (isMiniMode) 4.dp else 8.dp),
   ) {
     for (i in 0 until 5) {
       val champ = champions.getOrNull(i)
@@ -381,12 +383,11 @@ private fun DraftFiveSlotRow(
             .then(if (champ == null) Modifier.clickable(onClick = onOpenPicker) else Modifier)
             .testTag("${tagPrefix}_slot_$i"),
         color =
-          if (champ != null) accent.copy(alpha = 0.12f)
-          else MaterialTheme.colorScheme.surfaceContainerHigh,
+          if (champ != null) accent.copy(alpha = 0.14f)
+          else palette.surfaceHigh,
         border =
-          BorderStroke(
-            0.75.dp,
-            if (champ != null) accent.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline,
+          minimalSurfaceBorder(
+            if (champ != null) accent.copy(alpha = 0.55f) else palette.outline
           ),
       ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(3.dp)) {

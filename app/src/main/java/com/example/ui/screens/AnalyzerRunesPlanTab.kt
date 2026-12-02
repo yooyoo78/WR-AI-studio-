@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,8 +31,10 @@ import com.example.ui.components.WildRiftRuneLoadoutStrip
 import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.SkillViolet
+import com.example.ui.theme.minimalSurfaceBorder
 
 @Composable
 fun RunesRecommendationCard(
@@ -171,14 +172,15 @@ fun GamePlanPhaseCard(
 
 @Composable
 private fun PhaseBlock(label: String, color: Color, body: String) {
+  val palette = LocalRiftPalette.current
   Surface(
-    color = color.copy(alpha = 0.08f),
-    shape = MaterialTheme.shapes.small,
-    border = BorderStroke(0.75.dp, color.copy(alpha = 0.3f)),
+    color = palette.surfaceHigh,
+    shape = MaterialTheme.shapes.medium,
+    border = minimalSurfaceBorder(color.copy(alpha = 0.4f)),
   ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(11.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
       Text(text = label, style = MaterialTheme.typography.titleSmall, color = color)
-      Spacer(modifier = Modifier.height(4.dp))
+      Spacer(modifier = Modifier.height(6.dp))
       Text(text = body, style = MaterialTheme.typography.bodyMedium)
     }
   }

@@ -30,14 +30,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,11 +67,9 @@ fun CoachAppearanceQuickSheet(
 ) {
   val palette = LocalRiftPalette.current
   val lang = preferences.language
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
     containerColor = palette.surfaceNavy,
     contentColor = palette.textPrimary,
     modifier = Modifier.testTag("coach_appearance_sheet"),
@@ -137,12 +133,8 @@ fun CoachAppearanceQuickSheet(
           shape = MaterialTheme.shapes.medium,
           color = palette.surfaceHigh,
           border =
-            BorderStroke(
-              width = if (preferences.highContrastCards) 1.75.dp else 1.15.dp,
-              color =
-                if (preferences.highContrastCards) palette.outlineHighContrast
-                else palette.secondary.copy(alpha = 0.7f),
-            ),
+            if (preferences.highContrastCards) BorderStroke(1.4.dp, palette.outlineHighContrast)
+            else null,
           modifier = Modifier.fillMaxWidth().testTag("coach_appearance_preview_card"),
         ) {
           Column(
@@ -212,12 +204,10 @@ fun CoachAppearanceQuickSheet(
               val selected = preferences.darkThemePreset == preset
               Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = p.surface,
+                color = if (selected) p.surfaceHigh else p.surface,
                 border =
-                  BorderStroke(
-                    width = if (selected) 1.75.dp else 1.dp,
-                    color = if (selected) p.primaryBright else p.outline,
-                  ),
+                  if (selected) BorderStroke(1.25.dp, p.primaryBright.copy(alpha = 0.75f))
+                  else null,
                 modifier =
                   Modifier.minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(12.dp))

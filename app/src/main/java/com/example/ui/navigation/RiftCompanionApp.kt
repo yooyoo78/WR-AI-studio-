@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -26,8 +27,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -41,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.testTag
@@ -56,7 +60,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.core.AppContainer
 import com.example.data.model.AppLanguage
+import com.example.data.model.OverlayHubTab
 import com.example.data.remote.LiveVersionCheckState
+import com.example.overlay.LiveCaptureConsumer
+import com.example.overlay.OverlayActionBridge
+import com.example.overlay.OverlayHubService
 import com.example.ui.components.LiveVersionCheckSheet
 import com.example.ui.components.MiniWindowTutorialOverlay
 import com.example.ui.components.PostGameReviewSheet
@@ -184,8 +192,26 @@ fun RiftCompanionApp(appContainer: AppContainer) {
   val coachLiveState by coachVm.liveState.collectAsStateWithLifecycle()
   val keyTestStates by coachVm.keyTestStates.collectAsStateWithLifecycle()
   val quickScanState by appContainer.quickScanCoordinator.uiState.collectAsStateWithLifecycle()
+  val overlayHubState by appContainer.overlayHubCoordinator.state.collectAsStateWithLifecycle()
   val openLiveCoachRequested by
     appContainer.quickScanCoordinator.openLiveCoachRequested.collectAsStateWithLifecycle()
+
+  val context = LocalContext.current
+  fun toggleOverlayHub(enable: Boolean, expandTab: OverlayHubTab? = null) {
+    if (enable) {
+      OverlayActionBridge.launchOverlayPermissionRequest(context) { granted ->
+        if (granted) {
+          OverlayHubService.start(
+            context = context,
+            expanded = expandTab != null,
+            tab = expandTab,
+          )
+        }
+      }
+    } else {
+      OverlayHubService.stop(context)
+    }
+  }
 
   LaunchedEffect(Unit) { homePatchVm.runStartupOtaCheckIfDue() }
 
@@ -273,8 +299,8 @@ fun RiftCompanionApp(appContainer: AppContainer) {
               },
               colors =
                 TopAppBarDefaults.topAppBarColors(
-                  containerColor = MaterialTheme.colorScheme.surface,
-                  titleContentColor = palette.primary,
+                  containerColor = MaterialTheme.colorScheme.background,
+                  titleContentColor = palette.textPrimary,
                 ),
               actions = {
                 TopBarVersionCheckPill(
@@ -288,6 +314,21 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   },
                 )
                 IconButton(
+                  onClick = { toggleOverlayHub(!overlayHubState.isServiceRunning) },
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize().testTag("topbar_overlay_hub_button"),
+                ) {
+                  Icon(
+                    Icons.Default.Layers,
+                    contentDescription =
+                      if (prefs.language == AppLanguage.TH) "โหมด Overlay-Hub (Bubble)"
+                      else "Overlay-Hub Bubble Mode",
+                    tint =
+                      if (overlayHubState.isServiceRunning) AdvantageEmerald
+                      else palette.textMuted,
+                  )
+                }
+                IconButton(
                   onClick = { appContainer.quickScanCoordinator.openSheet() },
                   modifier =
                     Modifier.minimumInteractiveComponentSize().testTag("topbar_quick_scan_button"),
@@ -297,7 +338,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                     contentDescription = strings.quickScanTitle,
                     tint =
                       if (quickScanState.isQuickCaptureActive) AdvantageEmerald
-                      else palette.secondary,
+                      else palette.textMuted,
                   )
                 }
                 IconButton(
@@ -317,7 +358,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                     contentDescription = strings.miniModeTitle,
                     tint =
                       if (effectiveMiniMode) palette.primary
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
+                      else palette.textMuted,
                   )
                 }
                 if (effectiveMiniMode) {
@@ -332,7 +373,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                       contentDescription =
                         if (prefs.language == AppLanguage.TH) "คู่มือ Mini-Window"
                         else "Mini-Window Tutorial",
-                      tint = palette.secondary,
+                      tint = palette.textMuted,
                     )
                   }
                 }
@@ -344,7 +385,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   Icon(
                     Icons.Default.Settings,
                     contentDescription = strings.settingsTitle,
-                    tint = palette.primary,
+                    tint = palette.textMuted,
                   )
                 }
               },
@@ -355,6 +396,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
           if (showChrome && !useNavRail) {
             NavigationBar(
               containerColor = MaterialTheme.colorScheme.surface,
+              tonalElevation = 0.dp,
               modifier = if (effectiveMiniMode) Modifier.height(60.dp) else Modifier,
             ) {
               navItems.forEach { item ->
@@ -364,6 +406,14 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   onClick = { navigateTopLevel(item.route) },
                   alwaysShowLabel = !effectiveMiniMode,
                   modifier = Modifier.testTag(item.testTag),
+                  colors =
+                    NavigationBarItemDefaults.colors(
+                      selectedIconColor = palette.primaryBright,
+                      selectedTextColor = palette.primaryBright,
+                      indicatorColor = palette.surfaceHigh,
+                      unselectedIconColor = palette.textMuted,
+                      unselectedTextColor = palette.textMuted,
+                    ),
                   icon = { Icon(item.icon, contentDescription = item.labelProvider()) },
                   label = {
                     Text(
@@ -389,6 +439,14 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   selected = currentRoute == item.route,
                   onClick = { navigateTopLevel(item.route) },
                   modifier = Modifier.testTag(item.testTag),
+                  colors =
+                    NavigationRailItemDefaults.colors(
+                      selectedIconColor = palette.primaryBright,
+                      selectedTextColor = palette.primaryBright,
+                      indicatorColor = palette.surfaceHigh,
+                      unselectedIconColor = palette.textMuted,
+                      unselectedTextColor = palette.textMuted,
+                    ),
                   icon = { Icon(item.icon, contentDescription = item.labelProvider()) },
                   label = { Text(item.labelProvider(), maxLines = 1) },
                 )
@@ -423,6 +481,8 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   onOpenPatchCenter = { navController.navigate(NavRoutes.PATCH_CENTER) },
                   onOpenSettings = { navController.navigate(NavRoutes.SETTINGS) },
                   onCycleDarkTheme = homePatchVm::cycleDarkThemePreset,
+                  isOverlayHubRunning = overlayHubState.isServiceRunning,
+                  onToggleOverlayHub = { toggleOverlayHub(!overlayHubState.isServiceRunning) },
                 )
               }
 
@@ -547,8 +607,14 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   onClearChat = coachVm::clearChat,
                   onToggleSpeak = coachVm::toggleSpeak,
                   onClearSpeechError = coachVm::clearSpeechError,
-                  onLiveModeVisible = coachVm::setLiveModeActive,
+                  onLiveModeVisible = { active ->
+                    if (active) {
+                      appContainer.overlayHubCoordinator.setLiveConsumer(LiveCaptureConsumer.MAIN_ACTIVITY)
+                    }
+                    coachVm.setLiveModeActive(active)
+                  },
                   onStartLiveCountdown = { fire ->
+                    appContainer.overlayHubCoordinator.setLiveConsumer(LiveCaptureConsumer.MAIN_ACTIVITY)
                     coachVm.startLiveCaptureCountdown(onFireCapture = fire)
                   },
                   onCancelLiveCountdown = coachVm::cancelLiveCountdown,
@@ -613,6 +679,14 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                   onSaveAndTestApiKey = coachVm::saveAndTestApiKey,
                   onClearApiKey = coachVm::clearApiKey,
                   onClearAiCache = homePatchVm::clearCoachCache,
+                  isOverlayHubRunning = overlayHubState.isServiceRunning,
+                  onToggleOverlayHub = { enabled -> toggleOverlayHub(enabled) },
+                  onSelectOverlayRatio = homePatchVm::setOverlayRatioPreset,
+                  onSelectOverlaySize = homePatchVm::setOverlaySizePreset,
+                  onSelectOverlayCorner = homePatchVm::setOverlayCornerAnchor,
+                  onChangeOverlayOpacity = homePatchVm::setOverlayWindowOpacity,
+                  onToggleOverlayZeroOcclusion = homePatchVm::setOverlayZeroOcclusionScan,
+                  onChangeOverlayCountdown = homePatchVm::setOverlayCountdownSeconds,
                   onBack = { navController.popBackStack() },
                 )
               }
@@ -636,6 +710,8 @@ fun RiftCompanionApp(appContainer: AppContainer) {
               else -> championsVm.openPostGameSheet()
             }
           },
+          isOverlayHubRunning = overlayHubState.isServiceRunning,
+          onLaunchOverlayBubble = { toggleOverlayHub(true, OverlayHubTab.SCAN) },
           onDismiss = { appContainer.quickScanCoordinator.dismissSheet() },
         )
       }

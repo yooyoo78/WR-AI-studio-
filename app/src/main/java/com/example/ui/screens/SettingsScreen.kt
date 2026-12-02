@@ -35,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,10 +67,14 @@ import com.example.data.model.AppDarkThemePreset
 import com.example.data.model.AppFontPreset
 import com.example.data.model.AppLanguage
 import com.example.data.model.IconSizePreset
+import com.example.data.model.OverlayCornerAnchor
+import com.example.data.model.OverlaySizePreset
+import com.example.data.model.OverlayWindowRatioPreset
 import com.example.data.model.TextScalePreset
 import com.example.ui.components.AbilityIconBadge
 import com.example.ui.components.FreeApiKeysBottomSheet
 import com.example.ui.components.HextechCard
+import com.example.ui.components.LocalOverlayContainerMode
 import com.example.ui.components.ModelPickerBottomSheet
 import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
@@ -80,9 +85,11 @@ import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.fontFamilyFor
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.theme.riftPaletteFor
 import com.example.ui.viewmodel.ProviderKeyTestState
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -104,6 +111,14 @@ fun SettingsScreen(
   onSaveAndTestApiKey: (AiProviderId, String) -> Unit = { _, _ -> },
   onClearApiKey: (AiProviderId) -> Unit = {},
   onClearAiCache: () -> Unit = {},
+  isOverlayHubRunning: Boolean = false,
+  onToggleOverlayHub: (Boolean) -> Unit = {},
+  onSelectOverlayRatio: (OverlayWindowRatioPreset) -> Unit = {},
+  onSelectOverlaySize: (OverlaySizePreset) -> Unit = {},
+  onSelectOverlayCorner: (OverlayCornerAnchor) -> Unit = {},
+  onChangeOverlayOpacity: (Float) -> Unit = {},
+  onToggleOverlayZeroOcclusion: (Boolean) -> Unit = {},
+  onChangeOverlayCountdown: (Int) -> Unit = {},
   onBack: () -> Unit,
 ) {
   BackHandler(onBack = onBack)
@@ -111,13 +126,25 @@ fun SettingsScreen(
   val strings = LocalUiStrings.current
   val palette = LocalRiftPalette.current
   val isMiniMode = LocalInGameMiniMode.current
+  val inOverlay = LocalOverlayContainerMode.current
   val lang = preferences.language
   var showModelPicker by remember { mutableStateOf(false) }
   var showKeysSheet by remember { mutableStateOf(false) }
 
   Scaffold(
+    contentWindowInsets =
+      if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+      else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
     topBar = {
       TopAppBar(
+        windowInsets =
+          if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+          else TopAppBarDefaults.windowInsets,
+        colors =
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = palette.textPrimary,
+          ),
         title = { Text(strings.settingsTitle, modifier = Modifier.testTag("settings_title_text")) },
         navigationIcon = {
           IconButton(
@@ -136,8 +163,8 @@ fun SettingsScreen(
     ) {
       LazyColumn(
         modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).testTag("settings_lazy_column"),
-        contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 12.dp),
+        contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 10.dp else 14.dp),
       ) {
         // Language Selector (Thai default + English)
         item {
@@ -202,12 +229,10 @@ fun SettingsScreen(
                 val selected = preferences.darkThemePreset == preset
                 Surface(
                   shape = RoundedCornerShape(12.dp),
-                  color = p.surface,
+                  color = if (selected) p.surfaceHigh else p.surfaceNavy,
                   border =
-                    BorderStroke(
-                      width = if (selected) 1.75.dp else 1.dp,
-                      color = if (selected) p.primaryBright else p.outline,
-                    ),
+                    if (selected) BorderStroke(1.25.dp, p.primaryBright.copy(alpha = 0.72f))
+                    else minimalSurfaceBorder(),
                   modifier =
                     Modifier.minimumInteractiveComponentSize()
                       .clip(RoundedCornerShape(12.dp))
@@ -287,56 +312,77 @@ fun SettingsScreen(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              OutlinedButton(
+              Surface(
                 onClick = { showModelPicker = true },
-                border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.75f)),
+                shape = RoundedCornerShape(10.dp),
+                color = palette.surfaceHigh,
+                border = minimalSurfaceBorder(palette.secondary),
                 modifier =
                   Modifier.minimumInteractiveComponentSize().testTag("settings_select_model_button"),
               ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                  text = if (lang == AppLanguage.TH) "เลือกโมเดล AI" else "Select AI Model",
-                  color = palette.secondary,
-                )
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(16.dp))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text(
+                    text = if (lang == AppLanguage.TH) "เลือกโมเดล AI" else "Select AI Model",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.secondary,
+                  )
+                }
               }
-              OutlinedButton(
+              Surface(
                 onClick = { showKeysSheet = true },
-                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.8f)),
+                shape = RoundedCornerShape(10.dp),
+                color = palette.primaryContainer,
+                border = minimalSurfaceBorder(palette.primary),
                 modifier =
                   Modifier.minimumInteractiveComponentSize().testTag("settings_manage_keys_button"),
               ) {
-                Icon(Icons.Default.Key, contentDescription = null, tint = palette.primaryBright, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                  text = if (lang == AppLanguage.TH) "จัดการ Free Keys" else "Manage Free Keys",
-                  color = palette.primaryBright,
-                  fontWeight = FontWeight.SemiBold,
-                )
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Icon(Icons.Default.Key, contentDescription = null, tint = palette.primaryBright, modifier = Modifier.size(16.dp))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text(
+                    text = if (lang == AppLanguage.TH) "จัดการ Free Keys" else "Manage Free Keys",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.primaryBright,
+                    fontWeight = FontWeight.SemiBold,
+                  )
+                }
               }
-              OutlinedButton(
-                onClick = onClearAiCache,
-                enabled = cacheStats.entryCount > 0,
+              Surface(
+                onClick = { if (cacheStats.entryCount > 0) onClearAiCache() },
+                shape = RoundedCornerShape(10.dp),
+                color = palette.surfaceHigh,
                 border =
-                  BorderStroke(
-                    1.dp,
-                    if (cacheStats.entryCount > 0) ThreatCrimson.copy(alpha = 0.7f)
-                    else AdvantageEmerald.copy(alpha = 0.35f),
+                  minimalSurfaceBorder(
+                    if (cacheStats.entryCount > 0) ThreatCrimson else null
                   ),
                 modifier =
                   Modifier.minimumInteractiveComponentSize().testTag("settings_clear_cache_button"),
               ) {
-                Icon(
-                  Icons.Default.DeleteSweep,
-                  contentDescription = null,
-                  tint = if (cacheStats.entryCount > 0) ThreatCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                  text = if (lang == AppLanguage.TH) "ล้างแคช AI" else "Clear AI Cache",
-                  color = if (cacheStats.entryCount > 0) ThreatCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Icon(
+                    Icons.Default.DeleteSweep,
+                    contentDescription = null,
+                    tint = if (cacheStats.entryCount > 0) ThreatCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text(
+                    text = if (lang == AppLanguage.TH) "ล้างแคช AI" else "Clear AI Cache",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (cacheStats.entryCount > 0) ThreatCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
               }
             }
           }
@@ -434,7 +480,7 @@ fun SettingsScreen(
             Surface(
               shape = RoundedCornerShape(10.dp),
               color = palette.surfaceHigh,
-              border = BorderStroke(0.75.dp, palette.outline),
+              border = minimalSurfaceBorder(),
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(
@@ -537,6 +583,197 @@ fun SettingsScreen(
           }
         }
 
+        // Overlay-Hub (Curated 3-Tab Corner Bubble Card)
+        item {
+          HextechCard(
+            accentColor = palette.primaryBright,
+            modifier = Modifier.testTag("settings_overlay_hub_card"),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                  text =
+                    if (lang == AppLanguage.TH) "โหมด Bubble Card (การ์ดมุมจอ 3 แท็บ)"
+                    else "Corner Bubble Card (Curated 3 Tabs)",
+                  style = MaterialTheme.typography.titleMedium,
+                  color = palette.primaryBright,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                  text =
+                    if (lang == AppLanguage.TH) {
+                      "เปิดปุ่ม Bubble ลอยมุมจอ คัดเฉพาะ 3 แท็บจำเป็น: สแกน • AI โค้ช • แก้ทาง/ของ พร้อมการ์ดสรุป 3 บรรทัดไม่บังแมพ"
+                    } else {
+                      "Floating corner Bubble with 3 essential cards: Scan • AI Coach • Counter & Build, tuned for 3-line readability."
+                    },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              Switch(
+                checked = isOverlayHubRunning,
+                onCheckedChange = onToggleOverlayHub,
+                modifier = Modifier.testTag("settings_overlay_hub_switch"),
+              )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text =
+                if (lang == AppLanguage.TH) "สัดส่วนหน้าต่าง Bubble Card (Window Ratio)"
+                else "Overlay Window Ratio Preset",
+              style = MaterialTheme.typography.labelLarge,
+              color = palette.secondary,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              OverlayWindowRatioPreset.entries.forEach { preset ->
+                FilterChip(
+                  selected = preferences.overlayRatioPreset == preset,
+                  onClick = { onSelectOverlayRatio(preset) },
+                  modifier = Modifier.testTag("settings_overlay_ratio_${preset.id}"),
+                  label = { Text(preset.displayLabel(lang)) },
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text =
+                if (lang == AppLanguage.TH) "ขนาดความกะทัดรัดของหน้าต่าง"
+                else "Overlay Compact Size",
+              style = MaterialTheme.typography.labelLarge,
+              color = palette.secondary,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              OverlaySizePreset.entries.forEach { size ->
+                FilterChip(
+                  selected = preferences.overlaySizePreset == size,
+                  onClick = { onSelectOverlaySize(size) },
+                  modifier = Modifier.testTag("settings_overlay_size_${size.id}"),
+                  label = { Text(size.displayLabel(lang)) },
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                  text =
+                    if (lang == AppLanguage.TH) "สแกนไร้การบดบัง (ซ่อนทั้ง Bubble และการ์ด)"
+                    else "Zero-Occlusion Scan (Hide Bubble & Card)",
+                  style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                  text =
+                    if (lang == AppLanguage.TH) {
+                      "ซ่อนทั้งปุ่ม Bubble และแผงการ์ดชั่วคราว ~0.2 วิ หลังนับถอยหลัง เพื่อไม่ให้ภาพแอพติดในสกรีนช็อต"
+                    } else {
+                      "Temporarily hides both Bubble & Card right before capture so the overlay never occludes Wild Rift."
+                    },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              Switch(
+                checked = preferences.overlayZeroOcclusionScan,
+                onCheckedChange = onToggleOverlayZeroOcclusion,
+                modifier = Modifier.testTag("settings_overlay_zero_occlusion_switch"),
+              )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+              text =
+                if (lang == AppLanguage.TH) "มุมยึดการ์ดลอยบนจอ (Corner Anchor)"
+                else "Corner Dock Anchor",
+              style = MaterialTheme.typography.labelLarge,
+              color = palette.secondary,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              OverlayCornerAnchor.entries.forEach { anchor ->
+                FilterChip(
+                  selected = preferences.overlayCornerAnchor == anchor,
+                  onClick = { onSelectOverlayCorner(anchor) },
+                  modifier = Modifier.testTag("settings_overlay_corner_${anchor.id}"),
+                  label = { Text(anchor.displayLabel(lang)) },
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text =
+                if (lang == AppLanguage.TH) "นับถอยหลังซ่อนแอพก่อนสแกน (Countdown)"
+                else "Pre-Scan Countdown Hide",
+              style = MaterialTheme.typography.labelLarge,
+              color = palette.secondary,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              listOf(0, 2).forEach { sec ->
+                FilterChip(
+                  selected = preferences.overlayCountdownSeconds == sec,
+                  onClick = { onChangeOverlayCountdown(sec) },
+                  modifier = Modifier.testTag("settings_overlay_countdown_$sec"),
+                  label = {
+                    Text(
+                      when {
+                        sec == 0 && lang == AppLanguage.TH -> "ซ่อนทันที (0 วิ)"
+                        sec == 0 -> "Instant (0s)"
+                        lang == AppLanguage.TH -> "นับถอยหลัง $sec วิ (แนะนำ)"
+                        else -> "${sec}s Countdown"
+                      }
+                    )
+                  },
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text =
+                  if (lang == AppLanguage.TH) "ความทึบหน้าต่าง Bubble Card"
+                  else "Overlay Window Opacity",
+                style = MaterialTheme.typography.labelLarge,
+              )
+              Text(
+                text = "${(preferences.overlayWindowOpacity * 100).roundToInt()}%",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.primaryBright,
+              )
+            }
+            Slider(
+              value = preferences.overlayWindowOpacity,
+              onValueChange = onChangeOverlayOpacity,
+              valueRange = 0.65f..1.0f,
+              modifier = Modifier.fillMaxWidth().testTag("settings_overlay_opacity_slider"),
+            )
+          }
+        }
+
         // In-Game Mini-Window Mode
         item {
           HextechCard(accentColor = palette.secondary) {
@@ -564,28 +801,37 @@ fun SettingsScreen(
               )
             }
             Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
+            Surface(
               onClick = onOpenMiniTutorial,
-              border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.75f)),
+              shape = RoundedCornerShape(10.dp),
+              color = palette.surfaceHigh,
+              border = minimalSurfaceBorder(palette.secondary),
               modifier =
                 Modifier.fillMaxWidth()
                   .minimumInteractiveComponentSize()
                   .testTag("settings_mini_tutorial_button"),
             ) {
-              Icon(
-                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                contentDescription = null,
-                tint = palette.secondary,
-                modifier = Modifier.size(17.dp),
-              )
-              Spacer(modifier = Modifier.width(8.dp))
-              Text(
-                text =
-                  if (lang == AppLanguage.TH) "ดูคู่มือวิธีใช้ Mini-Window Mode"
-                  else "View Mini-Window Mode Tutorial",
-                color = palette.secondary,
-                fontWeight = FontWeight.SemiBold,
-              )
+              Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                  contentDescription = null,
+                  tint = palette.secondary,
+                  modifier = Modifier.size(17.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                  text =
+                    if (lang == AppLanguage.TH) "ดูคู่มือวิธีใช้ Mini-Window & Bubble Mode"
+                    else "View Mini-Window & Bubble Mode Guide",
+                  style = MaterialTheme.typography.labelLarge,
+                  color = palette.secondary,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
             }
           }
         }

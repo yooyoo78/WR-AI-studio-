@@ -1,5 +1,6 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.core.AppStrings
 import com.example.data.local.UserPreferences
@@ -21,6 +23,24 @@ val LocalInGameMiniMode = staticCompositionLocalOf { false }
 val LocalRiftPalette =
   staticCompositionLocalOf { riftPaletteFor(AppDarkThemePreset.HEXTECH_OBSIDIAN) }
 val LocalIconSizePreset = staticCompositionLocalOf { IconSizePreset.COMPACT }
+
+/**
+ * Returns null by default for borderless layered dark-gray surfaces, or a clean accessible outline
+ * when the user explicitly enables High Contrast Cards.
+ */
+@Composable
+fun minimalSurfaceBorder(
+  accentColor: Color? = null,
+  width: Dp = 1.dp,
+): BorderStroke? {
+  val highContrast = LocalUserPrefs.current.highContrastCards
+  if (!highContrast) return null
+  val palette = LocalRiftPalette.current
+  return BorderStroke(
+    width = width,
+    color = accentColor?.copy(alpha = 0.72f) ?: palette.outlineHighContrast,
+  )
+}
 
 private fun buildColorScheme(palette: RiftThemePalette, highContrast: Boolean) =
   darkColorScheme(
@@ -39,7 +59,7 @@ private fun buildColorScheme(palette: RiftThemePalette, highContrast: Boolean) =
     surface = palette.surfaceNavy,
     onSurface = palette.textPrimary,
     surfaceVariant = palette.surface,
-    onSurfaceVariant = palette.textSecondary,
+    onSurfaceVariant = palette.textMuted,
     surfaceContainerLow = palette.surfaceNavy,
     surfaceContainer = palette.surface,
     surfaceContainerHigh = palette.surfaceHigh,

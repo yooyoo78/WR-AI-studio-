@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,9 +53,10 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurfaceHigh
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.TextPrimaryLight
+import com.example.ui.theme.minimalSurfaceBorder
 
 sealed interface MiniInspectTarget {
   data class Item(val item: ItemData) : MiniInspectTarget
@@ -165,15 +165,17 @@ private fun MiniInfoBoxDialog(
         }
     }
 
+  val palette = LocalRiftPalette.current
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
   ) {
     Surface(
       shape = RoundedCornerShape(16.dp),
-      color = HextechSurfaceHigh,
-      tonalElevation = 6.dp,
-      border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+      color = palette.surface,
+      tonalElevation = 0.dp,
+      shadowElevation = 12.dp,
+      border = minimalSurfaceBorder(accentColor.copy(alpha = 0.55f)),
       modifier = Modifier.fillMaxWidth().widthIn(max = 330.dp).testTag("mini_info_box"),
     ) {
       Column(
@@ -390,9 +392,9 @@ private fun MiniInfoBoxDialog(
 @Composable
 private fun MiniPill(text: String, color: Color) {
   Surface(
-    shape = RoundedCornerShape(5.dp),
+    shape = RoundedCornerShape(6.dp),
     color = color.copy(alpha = 0.14f),
-    border = BorderStroke(0.75.dp, color.copy(alpha = 0.4f)),
+    border = minimalSurfaceBorder(color.copy(alpha = 0.4f)),
   ) {
     Text(
       text = text,
@@ -473,10 +475,11 @@ fun SkillDetailBottomSheet(
 
       Spacer(modifier = Modifier.height(14.dp))
 
+      val palette = LocalRiftPalette.current
       Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(0.75.dp, slotColor.copy(alpha = 0.4f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(slotColor.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(14.dp)) {

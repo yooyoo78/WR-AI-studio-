@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,6 +81,7 @@ import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.ChampionsUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,9 +122,23 @@ fun ChampionDetailScreen(
     resolvedAbilityIcons = DDragonIconResolver.resolveAbilityIcons(champion.id, champion.nameEn)
   }
 
+  val inOverlay = com.example.ui.components.LocalOverlayContainerMode.current
   Scaffold(
+    containerColor = MaterialTheme.colorScheme.background,
+    contentWindowInsets =
+      if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+      else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
     topBar = {
       TopAppBar(
+        colors =
+          androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = palette.textPrimary,
+            navigationIconContentColor = palette.textSecondary,
+          ),
+        windowInsets =
+          if (inOverlay) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+          else androidx.compose.material3.TopAppBarDefaults.windowInsets,
         title = { Text(champion.displayName(lang)) },
         navigationIcon = {
           IconButton(
@@ -156,8 +170,8 @@ fun ChampionDetailScreen(
       LazyColumn(
         modifier =
           Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("champion_detail_lazy_column"),
-        contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 7.dp else 10.dp),
+        contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 14.dp),
       ) {
         // Identity Header
         item {
@@ -367,12 +381,9 @@ fun ChampionDetailScreen(
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
               shape = RoundedCornerShape(10.dp),
-              color =
-                if (laneLoadout.isOffMetaLane) palette.secondary.copy(alpha = 0.12f)
-                else palette.primary.copy(alpha = 0.12f),
+              color = palette.surfaceHigh,
               border =
-                BorderStroke(
-                  1.dp,
+                minimalSurfaceBorder(
                   if (laneLoadout.isOffMetaLane) palette.secondary.copy(alpha = 0.55f)
                   else palette.primary.copy(alpha = 0.55f),
                 ),

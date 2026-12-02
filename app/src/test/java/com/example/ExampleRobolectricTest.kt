@@ -40,6 +40,8 @@ import com.example.data.model.AppLanguage
 import com.example.data.model.CustomBuildData
 import com.example.data.model.IconSizePreset
 import com.example.data.model.Lane
+import com.example.data.model.OverlaySizePreset
+import com.example.data.model.OverlayWindowRatioPreset
 import com.example.data.repository.GameDataRepository
 import com.example.data.repository.ImportResult
 import com.example.domain.engine.ChampionComboSynergyEngine
@@ -68,8 +70,8 @@ class ExampleRobolectricTest {
   @Before
   fun resetSharedPreferences() {
     val context = ApplicationProvider.getApplicationContext<Context>()
+    val repo = AppContainer.getInstance(context).preferencesRepository
     runBlocking {
-      val repo = PreferencesRepository(context)
       repo.setLanguage(AppLanguage.TH)
       repo.setInGameMiniMode(false)
       repo.setHasSeenMiniWindowTutorial(false)
@@ -78,6 +80,10 @@ class ExampleRobolectricTest {
       repo.setFontScaleMultiplier(1.0f)
       repo.setIconSizePreset(IconSizePreset.COMPACT)
       repo.setHighContrastCards(false)
+      repo.setOverlayRatioPreset(OverlayWindowRatioPreset.AUTO)
+      repo.setOverlaySizePreset(OverlaySizePreset.MEDIUM)
+      repo.setOverlayWindowOpacity(0.94f)
+      repo.setOverlayZeroOcclusionScan(true)
     }
     composeTestRule.waitForIdle()
   }
@@ -1127,7 +1133,10 @@ class ExampleRobolectricTest {
   @Test
   fun `cuj patch center displays signed ota config and check controls`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("home_patch_card").performScrollTo().assertIsDisplayed().performClick()
+    composeTestRule
+      .onNodeWithTag("home_shortcuts_row")
+      .performScrollToNode(hasTestTag("home_patch_card"))
+    composeTestRule.onNodeWithTag("home_patch_card").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("patch_overview_card").assertIsDisplayed()
@@ -1318,13 +1327,14 @@ class ExampleRobolectricTest {
 
     // Home quick theme shortcut cycles through the 4 dark themes
     composeTestRule.onNodeWithTag("home_theme_shortcut").assertIsDisplayed().performClick()
+    val expectedSlateLabel = AppDarkThemePreset.VOID_ABYSS.shortLabel(AppLanguage.TH)
     composeTestRule.waitUntil(timeoutMillis = 5000) {
       composeTestRule
-        .onAllNodes(hasText("ธีม: Void", substring = true))
+        .onAllNodes(hasText(expectedSlateLabel, substring = true))
         .fetchSemanticsNodes()
         .isNotEmpty()
     }
-    composeTestRule.onNodeWithText("ธีม: Void", substring = true).assertIsDisplayed()
+    composeTestRule.onNodeWithText(expectedSlateLabel, substring = true).assertIsDisplayed()
 
     // Navigate to Settings and select Shadow Emerald theme, Kanit font, and Standard -> Compact icons
     composeTestRule.onNodeWithTag("topbar_settings_button").assertIsDisplayed().performClick()
@@ -1355,13 +1365,14 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
 
     val appContext = ApplicationProvider.getApplicationContext<Context>()
+    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
     composeTestRule.waitUntil(timeoutMillis = 8000) {
-      val prefs = runBlocking { PreferencesRepository(appContext).preferencesFlow.first() }
+      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
       prefs.darkThemePreset == AppDarkThemePreset.SHADOW_EMERALD &&
         prefs.fontPreset == AppFontPreset.KANIT &&
         prefs.iconSizePreset == IconSizePreset.COMPACT
     }
-    val saved = runBlocking { PreferencesRepository(appContext).preferencesFlow.first() }
+    val saved = runBlocking { prefsRepo.preferencesFlow.first() }
     assertEquals(AppDarkThemePreset.SHADOW_EMERALD, saved.darkThemePreset)
     assertEquals(AppFontPreset.KANIT, saved.fontPreset)
     assertEquals(IconSizePreset.COMPACT, saved.iconSizePreset)
@@ -1436,8 +1447,9 @@ class ExampleRobolectricTest {
 
     // Persist seen flag in DataStore
     val appContext = ApplicationProvider.getApplicationContext<Context>()
+    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
     composeTestRule.waitUntil(timeoutMillis = 5000) {
-      val prefs = runBlocking { PreferencesRepository(appContext).preferencesFlow.first() }
+      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
       prefs.inGameMiniMode && prefs.hasSeenMiniWindowTutorial
     }
 
@@ -1588,8 +1600,9 @@ class ExampleRobolectricTest {
 
     // Verify PreferencesRepository persisted all changes bi-directionally
     val appContext = ApplicationProvider.getApplicationContext<Context>()
+    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
     composeTestRule.waitUntil(timeoutMillis = 8000) {
-      val prefs = runBlocking { PreferencesRepository(appContext).preferencesFlow.first() }
+      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
       prefs.darkThemePreset == AppDarkThemePreset.VOID_ABYSS &&
         prefs.fontPreset == AppFontPreset.KANIT &&
         prefs.fontScaleMultiplier >= 1.1f &&
@@ -1609,5 +1622,50 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("coach_prompt_cat_BUILD_COUNTER").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_prompt_0").assertIsDisplayed()
+  }
+
+  @Test
+  fun `cuj overlay hub shortcuts and settings persist ratio size and zero occlusion`() {
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("topbar_overlay_hub_button").assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("home_shortcuts_row")
+      .performScrollToNode(hasTestTag("home_overlay_hub_button"))
+    composeTestRule.onNodeWithTag("home_overlay_hub_button").assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("topbar_settings_button").performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule
+      .onNodeWithTag("settings_lazy_column")
+      .performScrollToNode(hasTestTag("settings_overlay_hub_card"))
+    composeTestRule.onNodeWithTag("settings_overlay_hub_card").assertIsDisplayed()
+
+    composeTestRule
+      .onNodeWithTag("settings_lazy_column")
+      .performScrollToNode(hasTestTag("settings_overlay_ratio_compact_wide"))
+    composeTestRule.onNodeWithTag("settings_overlay_ratio_compact_wide").performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule
+      .onNodeWithTag("settings_lazy_column")
+      .performScrollToNode(hasTestTag("settings_overlay_size_small"))
+    composeTestRule.onNodeWithTag("settings_overlay_size_small").performClick()
+    composeTestRule.waitForIdle()
+
+    composeTestRule
+      .onNodeWithTag("settings_lazy_column")
+      .performScrollToNode(hasTestTag("settings_overlay_zero_occlusion_switch"))
+    composeTestRule.onNodeWithTag("settings_overlay_zero_occlusion_switch").performClick()
+    composeTestRule.waitForIdle()
+
+    val appContext = ApplicationProvider.getApplicationContext<Context>()
+    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
+    composeTestRule.waitUntil(timeoutMillis = 8000) {
+      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
+      prefs.overlayRatioPreset == OverlayWindowRatioPreset.COMPACT_WIDE &&
+        prefs.overlaySizePreset == OverlaySizePreset.SMALL &&
+        !prefs.overlayZeroOcclusionScan
+    }
   }
 }

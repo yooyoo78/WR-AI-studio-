@@ -101,50 +101,52 @@ fun TopBarVersionCheckPill(
       else -> TextMutedLight
     }
   val ledColor by animateColorAsState(targetValue = targetLedColor, label = "version_led")
-  val borderColor =
-    when {
-      isOutdated -> ThreatCrimson.copy(alpha = 0.7f)
-      isMatched -> AdvantageEmerald.copy(alpha = 0.6f)
-      else -> HextechOutline
-    }
+  val borderStroke =
+    com.example.ui.theme.minimalSurfaceBorder(
+      accentColor =
+        when {
+          isOutdated -> ThreatCrimson
+          isMatched -> AdvantageEmerald
+          else -> null
+        }
+    )
 
   Surface(
     onClick = onClick,
     shape = RoundedCornerShape(999.dp),
-    color = HextechSurfaceHigh,
-    border = BorderStroke(1.dp, borderColor),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    border = borderStroke,
     modifier = modifier.minimumInteractiveComponentSize().testTag("topbar_version_check_button"),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+      modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
       if (state is LiveVersionCheckState.Checking) {
         CircularProgressIndicator(
-          modifier = Modifier.size(11.dp).testTag("topbar_version_led"),
-          strokeWidth = 1.8.dp,
+          modifier = Modifier.size(10.dp).testTag("topbar_version_led"),
+          strokeWidth = 1.6.dp,
           color = ArcaneCyan,
         )
       } else {
         Box(
           modifier =
-            Modifier.size(10.dp)
+            Modifier.size(8.dp)
               .clip(CircleShape)
               .background(ledColor)
-              .border(1.5.dp, ledColor.copy(alpha = 0.45f), CircleShape)
               .testTag("topbar_version_led")
         )
       }
       Text(
         text = if (language == AppLanguage.TH) "ตรวจสอบ" else "Check",
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Medium,
         color =
           when {
             isOutdated -> ThreatCrimson
             isMatched -> AdvantageEmerald
-            else -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
           },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -164,11 +166,8 @@ fun LiveVersionCheckSheet(
   onDismiss: () -> Unit,
 ) {
   val context = LocalContext.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
     containerColor = HextechSurface,
   ) {
     Column(

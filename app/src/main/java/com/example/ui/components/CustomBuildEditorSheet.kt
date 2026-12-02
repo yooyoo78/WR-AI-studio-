@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,8 +64,10 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
+import com.example.ui.theme.minimalSurfaceBorder
 
 private sealed interface EditorSlotTarget {
   data object Starter : EditorSlotTarget
@@ -158,11 +159,8 @@ fun CustomBuildEditorSheet(
         .distinct()
     }
 
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("custom_build_editor_sheet"),
   ) {
@@ -199,12 +197,13 @@ fun CustomBuildEditorSheet(
         }
       }
 
+      val palette = LocalRiftPalette.current
       // Champion selector card
       selectedChamp?.let { champ ->
         Surface(
           shape = RoundedCornerShape(12.dp),
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.55f)),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.55f)),
           modifier =
             Modifier.fillMaxWidth()
               .clip(RoundedCornerShape(12.dp))
@@ -263,11 +262,11 @@ fun CustomBuildEditorSheet(
       // Summary bar: Gold & Tags
       Surface(
         shape = RoundedCornerShape(10.dp),
-        color = HextechGold.copy(alpha = 0.1f),
-        border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.45f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -295,8 +294,8 @@ fun CustomBuildEditorSheet(
               counterCoverage.take(6).forEach { tag ->
                 Surface(
                   shape = RoundedCornerShape(6.dp),
-                  color = AdvantageEmerald.copy(alpha = 0.16f),
-                  border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.45f)),
+                  color = AdvantageEmerald.copy(alpha = 0.14f),
+                  border = minimalSurfaceBorder(AdvantageEmerald.copy(alpha = 0.45f)),
                 ) {
                   Text(
                     text = tag.name.replace('_', ' '),
@@ -395,8 +394,8 @@ fun CustomBuildEditorSheet(
           if (item != null) {
             Surface(
               shape = RoundedCornerShape(10.dp),
-              color = MaterialTheme.colorScheme.surfaceContainer,
-              border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.45f)),
+              color = palette.surfaceHigh,
+              border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.45f)),
               modifier = Modifier.fillMaxWidth().testTag("editor_core_row_$idx"),
             ) {
               Row(

@@ -234,10 +234,8 @@ fun ChampionsRosterTab(
   }
 
   if (showFilterSheet) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    com.example.ui.components.AdaptiveModalSheet(
       onDismissRequest = { showFilterSheet = false },
-      sheetState = sheetState,
       containerColor = HextechSurface,
     ) {
       Column(

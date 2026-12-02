@@ -85,6 +85,7 @@ import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.TextMutedLight
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -117,23 +118,14 @@ fun TopPlayedMetaWidget(
 
   Surface(
     shape = MaterialTheme.shapes.large,
-    color = Color.Transparent,
-    tonalElevation = 4.dp,
-    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.42f)),
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clip(MaterialTheme.shapes.large)
-        .background(
-          Brush.verticalGradient(
-            listOf(palette.heroTopTint, palette.surfaceNavy, palette.background)
-          )
-        )
-        .testTag("top_played_meta_widget"),
+    color = palette.surface,
+    tonalElevation = 0.dp,
+    border = minimalSurfaceBorder(palette.primary),
+    modifier = modifier.fillMaxWidth().testTag("top_played_meta_widget"),
   ) {
     Column(
-      modifier = Modifier.padding(if (isMiniMode) 10.dp else 14.dp),
-      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 10.dp),
+      modifier = Modifier.padding(if (isMiniMode) 11.dp else 16.dp),
+      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 12.dp),
     ) {
       // Widget Header + Patch Badge
       Row(
@@ -144,12 +136,12 @@ fun TopPlayedMetaWidget(
         Row(
           modifier = Modifier.weight(1f),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Surface(
             shape = CircleShape,
-            color = palette.primary.copy(alpha = 0.16f),
-            border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.55f)),
+            color = palette.surfaceHigh,
+            border = minimalSurfaceBorder(palette.primary),
             modifier = Modifier.size(if (isMiniMode) 30.dp else 34.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
@@ -204,7 +196,7 @@ fun TopPlayedMetaWidget(
               onClick = { serverMenuExpanded = true },
               shape = RoundedCornerShape(10.dp),
               color = palette.surfaceHigh,
-              border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.45f)),
+              border = minimalSurfaceBorder(palette.secondary),
               modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("meta_server_selector_chip"),
             ) {
               Row(
@@ -273,40 +265,46 @@ fun TopPlayedMetaWidget(
           }
 
           val isRefreshing = metaRefreshState is MetaRefreshState.Refreshing
-          OutlinedButton(
-            onClick = onRefreshMeta,
-            enabled = !isRefreshing,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+          Surface(
+            onClick = { if (!isRefreshing) onRefreshMeta() },
+            shape = RoundedCornerShape(10.dp),
+            color = palette.surfaceHigh,
+            border = minimalSurfaceBorder(AdvantageEmerald),
             modifier = Modifier.minimumInteractiveComponentSize().testTag("meta_refresh_button"),
           ) {
-            if (isRefreshing) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(14.dp),
-                strokeWidth = 2.dp,
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              if (isRefreshing) {
+                CircularProgressIndicator(
+                  modifier = Modifier.size(14.dp),
+                  strokeWidth = 2.dp,
+                  color = AdvantageEmerald,
+                )
+              } else {
+                Icon(
+                  imageVector = Icons.Default.Refresh,
+                  contentDescription = if (language == AppLanguage.TH) "รีเฟรชข้อมูลเมต้า" else "Refresh Meta Stats",
+                  tint = AdvantageEmerald,
+                  modifier = Modifier.size(15.dp),
+                )
+              }
+              Spacer(modifier = Modifier.width(5.dp))
+              Text(
+                text =
+                  when {
+                    isRefreshing && language == AppLanguage.TH -> "กำลังซิงค์"
+                    isRefreshing -> "Syncing"
+                    language == AppLanguage.TH -> "รีเฟรช"
+                    else -> "Refresh"
+                  },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = AdvantageEmerald,
-              )
-            } else {
-              Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = if (language == AppLanguage.TH) "รีเฟรชข้อมูลเมต้า" else "Refresh Meta Stats",
-                tint = AdvantageEmerald,
-                modifier = Modifier.size(16.dp),
+                maxLines = 1,
               )
             }
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-              text =
-                when {
-                  isRefreshing && language == AppLanguage.TH -> "กำลังซิงค์"
-                  isRefreshing -> "Syncing"
-                  language == AppLanguage.TH -> "รีเฟรช"
-                  else -> "Refresh"
-                },
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.Bold,
-              color = AdvantageEmerald,
-              maxLines = 1,
-            )
           }
         }
 
@@ -426,8 +424,8 @@ fun TopPlayedMetaWidget(
       if (entries.isEmpty()) {
         Surface(
           shape = MaterialTheme.shapes.medium,
-          color = HextechSurface.copy(alpha = 0.7f),
-          border = BorderStroke(1.dp, HextechOutline),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(),
           modifier = Modifier.fillMaxWidth().testTag("top_meta_empty_state"),
         ) {
           Column(
@@ -485,10 +483,11 @@ private fun MetricSummaryMiniPill(
   accent: Color,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRiftPalette.current
   Surface(
     shape = RoundedCornerShape(10.dp),
-    color = accent.copy(alpha = 0.1f),
-    border = BorderStroke(0.75.dp, accent.copy(alpha = 0.35f)),
+    color = palette.surfaceHigh,
+    border = minimalSurfaceBorder(accent),
     modifier = modifier,
   ) {
     Row(
@@ -539,20 +538,17 @@ private fun TopMetaChampionRow(
       else -> ThreatCrimson
     }
 
+  val palette = LocalRiftPalette.current
   Surface(
     onClick = onToggleExpand,
     shape = MaterialTheme.shapes.medium,
-    color = if (entry.rank == 1) Color(0xFF17243D) else HextechSurface,
-    border =
-      BorderStroke(
-        width = if (entry.rank == 1) 1.25.dp else 0.75.dp,
-        color = if (entry.rank == 1) HextechGold.copy(alpha = 0.65f) else HextechOutline,
-      ),
+    color = if (entry.rank == 1) palette.surfaceHighest else palette.surfaceHigh,
+    border = minimalSurfaceBorder(if (entry.rank == 1) palette.primary else null),
     modifier =
       Modifier.fillMaxWidth()
         .testTag("top_meta_row_${champ.id}"),
   ) {
-    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -560,8 +556,8 @@ private fun TopMetaChampionRow(
         // Rank Pill (#1..#5)
         Surface(
           shape = RoundedCornerShape(8.dp),
-          color = rankColor.copy(alpha = 0.16f),
-          border = BorderStroke(1.dp, rankColor.copy(alpha = 0.55f)),
+          color = palette.surfaceNavy,
+          border = minimalSurfaceBorder(rankColor),
           modifier = Modifier.width(34.dp),
         ) {
           Box(
@@ -571,7 +567,7 @@ private fun TopMetaChampionRow(
             Text(
               text = "#${entry.rank}",
               style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.ExtraBold,
+              fontWeight = FontWeight.Bold,
               color = rankColor,
             )
           }
@@ -656,24 +652,27 @@ private fun TopMetaChampionRow(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          OutlinedButton(
+          Surface(
             onClick = onOpenAnalyzer,
+            shape = RoundedCornerShape(8.dp),
+            color = palette.primaryContainer,
+            border = minimalSurfaceBorder(palette.primary),
             modifier =
               Modifier.minimumInteractiveComponentSize()
                 .testTag("top_meta_analyze_${champ.id}"),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
           ) {
             Text(
               text = "1v5",
               style = MaterialTheme.typography.labelMedium,
               fontWeight = FontWeight.Bold,
-              color = HextechGoldBright,
+              color = palette.primaryBright,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
           }
           Icon(
             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
             contentDescription = if (isExpanded) "Collapse meta row" else "Expand meta row",
-            tint = TextMutedLight,
+            tint = palette.textMuted,
             modifier = Modifier.size(18.dp),
           )
         }
@@ -815,15 +814,16 @@ private fun TopMetaChampionRow(
 
 @Composable
 private fun PhaseScoreChip(label: String, score: Int) {
+  val palette = LocalRiftPalette.current
   Surface(
     shape = RoundedCornerShape(6.dp),
-    color = HextechSurfaceHigh,
-    border = BorderStroke(0.5.dp, HextechOutline),
+    color = palette.surfaceNavy,
+    border = minimalSurfaceBorder(),
   ) {
     Text(
       text = "$label $score/10",
       style = MaterialTheme.typography.labelSmall,
-      color = MaterialTheme.colorScheme.onSurface,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
     )
   }

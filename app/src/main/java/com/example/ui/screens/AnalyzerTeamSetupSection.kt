@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +60,10 @@ import com.example.ui.components.TierBadge
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
 import com.example.ui.theme.LocalInGameMiniMode
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.ThreatCrimson
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.AnalyzerUiState
 
 @Composable
@@ -97,10 +98,11 @@ fun AnalyzerMyChampionSetupCard(
     Spacer(modifier = Modifier.height(6.dp))
 
     if (myChamp != null) {
+      val palette = LocalRiftPalette.current
       Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(0.75.dp, HextechGold.copy(alpha = 0.4f)),
+        color = palette.surfaceHigh,
+        shape = MaterialTheme.shapes.medium,
+        border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Row(
@@ -231,6 +233,7 @@ fun AnalyzerEnemyTeamSetupCard(
     ) {
       for (index in 0 until 5) {
         val enemy = state.selectedEnemies.getOrNull(index)
+        val palette = LocalRiftPalette.current
         Surface(
           modifier =
             Modifier.weight(1f)
@@ -239,13 +242,11 @@ fun AnalyzerEnemyTeamSetupCard(
               .then(if (enemy == null) Modifier.clickable { onOpenEnemyPicker() } else Modifier)
               .testTag("enemy_slot_$index"),
           color =
-            if (enemy != null) ThreatCrimson.copy(alpha = 0.12f)
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            if (enemy != null) ThreatCrimson.copy(alpha = 0.14f)
+            else palette.surfaceHigh,
           border =
-            BorderStroke(
-              0.75.dp,
-              if (enemy != null) ThreatCrimson.copy(alpha = 0.5f)
-              else MaterialTheme.colorScheme.outline,
+            minimalSurfaceBorder(
+              if (enemy != null) ThreatCrimson.copy(alpha = 0.55f) else palette.outline
             ),
         ) {
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(3.dp)) {

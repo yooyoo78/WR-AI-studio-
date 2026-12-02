@@ -84,8 +84,8 @@ fun AnalyzerScreen(
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("analyzer_lazy_column"),
-      contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 7.dp else 10.dp),
+      contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 9.dp else 14.dp),
     ) {
       item {
         AnalyzerMyChampionSetupCard(

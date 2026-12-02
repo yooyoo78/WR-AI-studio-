@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -64,8 +63,10 @@ import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
 import com.example.ui.theme.LocalInGameMiniMode
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
+import com.example.ui.theme.minimalSurfaceBorder
 
 @Composable
 fun CustomBuildsTab(
@@ -103,8 +104,8 @@ fun CustomBuildsTab(
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().testTag("custom_builds_lazy_column"),
-    contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-    verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 6.dp else 10.dp),
+    contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+    verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 14.dp),
   ) {
     item {
       Button(
@@ -269,29 +270,30 @@ fun CustomBuildCard(
               color = ArcaneCyan,
             )
           }
+          val palette = LocalRiftPalette.current
           Surface(
-            shape = RoundedCornerShape(5.dp),
-            color = ArcaneCyan.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.4f)),
+            shape = RoundedCornerShape(6.dp),
+            color = palette.surfaceHigh,
+            border = minimalSurfaceBorder(ArcaneCyan.copy(alpha = 0.4f)),
           ) {
             Text(
               text = if (language == AppLanguage.TH) build.lane.labelTh else build.lane.labelEn,
               style = MaterialTheme.typography.labelSmall,
               color = ArcaneCyan,
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+              modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             )
           }
           Surface(
-            shape = RoundedCornerShape(5.dp),
-            color = HextechGold.copy(alpha = 0.16f),
-            border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.45f)),
+            shape = RoundedCornerShape(6.dp),
+            color = HextechGold.copy(alpha = 0.14f),
+            border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.45f)),
           ) {
             Text(
               text = "${totalGold}g",
               style = MaterialTheme.typography.labelSmall,
               fontWeight = FontWeight.Bold,
               color = HextechGoldBright,
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+              modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             )
           }
         }

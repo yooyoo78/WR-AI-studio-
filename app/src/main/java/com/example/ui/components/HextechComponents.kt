@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,6 +84,7 @@ import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import java.util.Locale
 
 @Composable
@@ -103,12 +103,8 @@ fun HextechCard(
   onClick: (() -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  val highContrast = LocalUserPrefs.current.highContrastCards
   val isMiniMode = LocalInGameMiniMode.current
-  val palette = LocalRiftPalette.current
-  val borderColor =
-    accentColor?.copy(alpha = if (highContrast) 0.92f else 0.56f)
-      ?: palette.outline.copy(alpha = if (highContrast) 1f else 0.85f)
+  val borderStroke = minimalSurfaceBorder(accentColor = accentColor, width = 1.2.dp)
 
   Surface(
     modifier =
@@ -117,10 +113,10 @@ fun HextechCard(
       ),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surfaceContainer,
-    tonalElevation = 2.dp,
-    border = BorderStroke(if (highContrast) 1.6.dp else 1.05.dp, borderColor),
+    tonalElevation = 0.dp,
+    border = borderStroke,
   ) {
-    Column(modifier = Modifier.padding(if (isMiniMode) 8.dp else 11.dp), content = content)
+    Column(modifier = Modifier.padding(if (isMiniMode) 10.dp else 14.dp), content = content)
   }
 }
 
@@ -158,14 +154,18 @@ fun ChampionCrestAvatar(
       DDragonIconResolver.championPortraitUrl(champion.id, champion.nameEn)
     }
 
+  val highContrast = LocalUserPrefs.current.highContrastCards
   Box(
     modifier =
       modifier
         .then(if (onClick != null) Modifier.minimumInteractiveComponentSize() else Modifier)
         .size(effectiveSize)
         .clip(CircleShape)
-        .background(Brush.linearGradient(listOf(palette.surfaceHigh, palette.surface)))
-        .border(1.75.dp, Brush.linearGradient(ringColors), CircleShape)
+        .background(palette.surfaceHigh)
+        .then(
+          if (highContrast) Modifier.border(1.5.dp, Brush.linearGradient(ringColors), CircleShape)
+          else Modifier.border(1.dp, ringColors.first().copy(alpha = 0.45f), CircleShape)
+        )
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     contentAlignment = Alignment.Center,
   ) {
@@ -249,15 +249,22 @@ fun ItemIconSlot(
       Spacer(modifier = Modifier.height(2.dp))
     }
 
+    val highContrast = LocalUserPrefs.current.highContrastCards
     Box(
       modifier =
         Modifier.size(effectiveSize)
           .clip(RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp))
-          .background(Brush.linearGradient(listOf(palette.surfaceHigh, palette.surface)))
-          .border(
-            1.4.dp,
-            resolvedAccent.copy(alpha = 0.78f),
-            RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+          .background(palette.surfaceHigh)
+          .then(
+            if (highContrast) {
+              Modifier.border(
+                1.25.dp,
+                resolvedAccent.copy(alpha = 0.72f),
+                RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+              )
+            } else {
+              Modifier
+            }
           ),
       contentAlignment = Alignment.Center,
     ) {
@@ -340,15 +347,22 @@ fun SpellIconSlot(
         .padding(if (isCompactIcons) 1.dp else 2.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    val highContrast = LocalUserPrefs.current.highContrastCards
     Box(
       modifier =
         Modifier.size(effectiveSize)
           .clip(RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp))
-          .background(Brush.linearGradient(listOf(palette.surfaceHigh, palette.surface)))
-          .border(
-            1.4.dp,
-            palette.secondary.copy(alpha = 0.78f),
-            RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+          .background(palette.surfaceHigh)
+          .then(
+            if (highContrast) {
+              Modifier.border(
+                1.25.dp,
+                palette.secondary.copy(alpha = 0.72f),
+                RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+              )
+            } else {
+              Modifier
+            }
           ),
       contentAlignment = Alignment.Center,
     ) {
@@ -431,10 +445,11 @@ fun AbilityIconBadge(
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     horizontalAlignment = Alignment.Start,
   ) {
+    val highContrast = LocalUserPrefs.current.highContrastCards
     Surface(
       shape = RoundedCornerShape(5.dp),
-      color = palette.background,
-      border = BorderStroke(1.dp, slotColor.copy(alpha = 0.85f)),
+      color = palette.surfaceHigh,
+      border = minimalSurfaceBorder(slotColor),
     ) {
       Text(
         text = displaySlot,
@@ -451,11 +466,17 @@ fun AbilityIconBadge(
       modifier =
         Modifier.size(effectiveSize)
           .clip(RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp))
-          .background(Brush.linearGradient(listOf(palette.surfaceHigh, palette.surface)))
-          .border(
-            1.25.dp,
-            slotColor.copy(alpha = 0.72f),
-            RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+          .background(palette.surfaceHigh)
+          .then(
+            if (highContrast) {
+              Modifier.border(
+                1.2.dp,
+                slotColor.copy(alpha = 0.7f),
+                RoundedCornerShape(if (isCompactIcons) 8.dp else 10.dp),
+              )
+            } else {
+              Modifier
+            }
           ),
       contentAlignment = Alignment.Center,
     ) {
@@ -499,10 +520,11 @@ fun WinRatePillsRow(
   showBanRate: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRiftPalette.current
   val wrColor =
     when {
       champion.winRatePct >= 51.5 -> AdvantageEmerald
-      champion.winRatePct >= 50.0 -> ArcaneCyan
+      champion.winRatePct >= 50.0 -> palette.secondary
       else -> WarningAmber
     }
   val wrText = String.format(Locale.US, "%.1f%%", champion.winRatePct)
@@ -516,34 +538,34 @@ fun WinRatePillsRow(
   ) {
     Surface(
       shape = RoundedCornerShape(6.dp),
-      color = wrColor.copy(alpha = 0.16f),
-      border = BorderStroke(1.dp, wrColor.copy(alpha = 0.5f)),
+      color = palette.surfaceHigh,
+      border = minimalSurfaceBorder(wrColor),
     ) {
       Text(
         text = if (language == AppLanguage.TH) "ชนะ $wrText" else "WR $wrText",
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = wrColor,
         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
       )
     }
     Surface(
       shape = RoundedCornerShape(6.dp),
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+      color = palette.surfaceHigh,
+      border = minimalSurfaceBorder(),
     ) {
       Text(
         text = if (language == AppLanguage.TH) "หยิบ $prText" else "PR $prText",
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = palette.textMuted,
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
       )
     }
     if (showBanRate) {
       Surface(
         shape = RoundedCornerShape(6.dp),
-        color = ThreatCrimson.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.45f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(ThreatCrimson),
       ) {
         Text(
           text = if (language == AppLanguage.TH) "แบน $brText" else "BR $brText",
@@ -565,7 +587,7 @@ fun ItemDetailBottomSheet(
   relatedBootItem: ItemData? = null,
   onInspectRelatedItem: ((ItemData) -> Unit)? = null,
 ) {
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("item_detail_sheet"),
@@ -599,8 +621,8 @@ fun ItemDetailBottomSheet(
           ) {
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = HextechGold.copy(alpha = 0.18f),
-              border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.6f)),
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              border = minimalSurfaceBorder(HextechGold),
             ) {
               Text(
                 text = "${item.cost} Gold",
@@ -612,8 +634,8 @@ fun ItemDetailBottomSheet(
             }
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = ArcaneCyan.copy(alpha = 0.14f),
-              border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.45f)),
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              border = minimalSurfaceBorder(ArcaneCyan),
             ) {
               Text(
                 text = item.category.name,
@@ -637,7 +659,7 @@ fun ItemDetailBottomSheet(
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.4f)),
+        border = minimalSurfaceBorder(ArcaneCyan),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -661,7 +683,7 @@ fun ItemDetailBottomSheet(
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.4f)),
+        border = minimalSurfaceBorder(HextechGold),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -689,7 +711,7 @@ fun ItemDetailBottomSheet(
         Surface(
           shape = MaterialTheme.shapes.medium,
           color = MaterialTheme.colorScheme.surfaceContainer,
-          border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.5f)),
+          border = minimalSurfaceBorder(AdvantageEmerald),
           modifier =
             Modifier.fillMaxWidth()
               .clip(MaterialTheme.shapes.medium)
@@ -760,8 +782,8 @@ fun ItemDetailBottomSheet(
           item.counterTags.forEach { tag ->
             Surface(
               shape = RoundedCornerShape(8.dp),
-              color = AdvantageEmerald.copy(alpha = 0.16f),
-              border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.5f)),
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              border = minimalSurfaceBorder(AdvantageEmerald),
             ) {
               Text(
                 text = tag.name.replace('_', ' '),
@@ -785,7 +807,7 @@ fun SpellDetailBottomSheet(
   language: AppLanguage,
   onDismiss: () -> Unit,
 ) {
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("spell_detail_sheet"),
@@ -815,8 +837,8 @@ fun SpellDetailBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = ArcaneCyan.copy(alpha = 0.16f),
-              border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.5f)),
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              border = minimalSurfaceBorder(ArcaneCyan),
             ) {
               Text(
                 text =
@@ -843,7 +865,7 @@ fun SpellDetailBottomSheet(
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.4f)),
+        border = minimalSurfaceBorder(ArcaneCyan),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -940,15 +962,22 @@ fun RuneIconSlot(
       Spacer(modifier = Modifier.height(2.dp))
     }
 
+    val highContrast = LocalUserPrefs.current.highContrastCards
     Box(
       modifier =
         Modifier.size(effectiveSize)
           .clip(CircleShape)
-          .background(Brush.linearGradient(listOf(palette.surfaceHigh, palette.surface)))
-          .border(
-            if (isKeystone) 2.dp else 1.4.dp,
-            accentColor.copy(alpha = 0.85f),
-            CircleShape,
+          .background(palette.surfaceHigh)
+          .then(
+            if (highContrast || isKeystone) {
+              Modifier.border(
+                if (isKeystone) 1.5.dp else 1.2.dp,
+                accentColor.copy(alpha = if (highContrast) 0.85f else 0.5f),
+                CircleShape,
+              )
+            } else {
+              Modifier
+            }
           ),
       contentAlignment = Alignment.Center,
     ) {
@@ -1090,8 +1119,8 @@ private fun RuneGroupBox(
 ) {
   Surface(
     shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-    border = BorderStroke(0.75.dp, accent.copy(alpha = 0.35f)),
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    border = minimalSurfaceBorder(accent),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -1120,7 +1149,7 @@ fun RuneDetailBottomSheet(
 ) {
   val accentColor = runeAccentColor(rune)
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("rune_detail_sheet"),
@@ -1150,8 +1179,8 @@ fun RuneDetailBottomSheet(
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = accentColor.copy(alpha = 0.16f),
-              border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              border = minimalSurfaceBorder(accentColor),
             ) {
               Text(
                 text = runeSlotLabel(rune.slotType, language),
@@ -1165,7 +1194,7 @@ fun RuneDetailBottomSheet(
               Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                border = minimalSurfaceBorder(),
               ) {
                 Text(
                   text = rune.tree,
@@ -1190,7 +1219,7 @@ fun RuneDetailBottomSheet(
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+        border = minimalSurfaceBorder(accentColor),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -1214,30 +1243,24 @@ fun RuneDetailBottomSheet(
 @Composable
 fun TierBadge(tierRank: TierRank, modifier: Modifier = Modifier) {
   val palette = LocalRiftPalette.current
-  val bg =
+  val accent =
     when (tierRank) {
-      TierRank.S_PLUS -> palette.primary
+      TierRank.S_PLUS -> palette.primaryBright
       TierRank.S -> palette.secondary
       TierRank.A -> AdvantageEmerald
-      TierRank.B -> MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-  val fg =
-    when (tierRank) {
-      TierRank.S_PLUS,
-      TierRank.S,
-      TierRank.A -> palette.background
-      TierRank.B -> MaterialTheme.colorScheme.onSurface
+      TierRank.B -> palette.textMuted
     }
   Surface(
     modifier = modifier,
     shape = RoundedCornerShape(6.dp),
-    color = bg,
+    color = if (tierRank == TierRank.B) palette.surfaceHigh else accent.copy(alpha = 0.14f),
+    border = minimalSurfaceBorder(accent),
   ) {
     Text(
       text = tierRank.label,
       style = MaterialTheme.typography.labelSmall,
       fontWeight = FontWeight.Bold,
-      color = fg,
+      color = accent,
       modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
     )
   }
@@ -1255,14 +1278,14 @@ fun DamageTypeBadge(damageType: DamageType, language: AppLanguage) {
     }
   Surface(
     shape = RoundedCornerShape(6.dp),
-    color = color.copy(alpha = 0.16f),
-    border = BorderStroke(1.dp, color.copy(alpha = 0.5f)),
+    color = palette.surfaceHigh,
+    border = minimalSurfaceBorder(color),
   ) {
     Text(
       text = if (language == AppLanguage.TH) damageType.labelTh else damageType.labelEn,
       style = MaterialTheme.typography.labelSmall,
       color = color,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+      modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
     )
   }
 }
@@ -1293,10 +1316,10 @@ fun TacticalMeterBar(
         color = barColor,
       )
     }
-    Spacer(modifier = Modifier.height(4.dp))
+    Spacer(modifier = Modifier.height(5.dp))
     LinearProgressIndicator(
       progress = { (valuePercent.coerceIn(0, 100)) / 100f },
-      modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
+      modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
       color = barColor,
       trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
@@ -1308,8 +1331,8 @@ fun PatchBadgePill(patchVersion: String, sourceLabel: String) {
   val palette = LocalRiftPalette.current
   Surface(
     shape = RoundedCornerShape(999.dp),
-    color = palette.primary.copy(alpha = 0.15f),
-    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.6f)),
+    color = palette.surfaceHigh,
+    border = minimalSurfaceBorder(palette.primary),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1317,12 +1340,12 @@ fun PatchBadgePill(patchVersion: String, sourceLabel: String) {
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Box(
-        modifier = Modifier.size(7.dp).clip(CircleShape).background(AdvantageEmerald)
+        modifier = Modifier.size(6.dp).clip(CircleShape).background(AdvantageEmerald)
       )
       Text(
         text = "Patch $patchVersion • $sourceLabel",
         style = MaterialTheme.typography.labelSmall,
-        color = palette.primaryBright,
+        color = palette.textSecondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -1357,7 +1380,7 @@ fun ChampionPickerBottomSheet(
       }
     }
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
     containerColor = MaterialTheme.colorScheme.surface,
   ) {
@@ -1432,15 +1455,11 @@ fun ChampionPickerBottomSheet(
                 .testTag("picker_champ_${champ.id}"),
             color =
               when {
-                isSelected -> HextechGold.copy(alpha = 0.18f)
-                isDisabled -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.4f)
-                else -> MaterialTheme.colorScheme.surfaceContainer
+                isSelected -> MaterialTheme.colorScheme.primaryContainer
+                isDisabled -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
               },
-            border =
-              BorderStroke(
-                1.dp,
-                if (isSelected) HextechGold else MaterialTheme.colorScheme.outline,
-              ),
+            border = minimalSurfaceBorder(if (isSelected) MaterialTheme.colorScheme.primary else null),
           ) {
             Row(
               modifier = Modifier.padding(12.dp),

@@ -11,7 +11,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,6 +76,7 @@ import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUserPrefs
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.LiveCoachUiState
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -104,19 +104,16 @@ fun CoachLivePanel(
   val btnIconSize = if (compactIcons) 15.dp else 20.dp
   val chipAvatarSize = if (compactIcons) 18.dp else 24.dp
   val pickAvatarSize = if (compactIcons) 28.dp else 36.dp
-  val cardBorderWidth = if (prefs.highContrastCards) 1.65.dp else 1.2.dp
 
-  val photoPickerLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-      if (uri != null) onPickLiveUri(uri)
+  val launchLivePhotoPicker =
+    com.example.ui.components.rememberSafePickVisualMediaLauncher(context) { uri ->
+      onPickLiveUri(uri)
     }
 
-  val projectionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-      val data = result.data
-      if (result.resultCode == Activity.RESULT_OK && data != null) {
-        QuickCaptureService.startProjection(context, result.resultCode, data)
-      } else {
+  val startProjectionConsent =
+    com.example.ui.components.rememberSafeScreenCaptureStarter(
+      context = context,
+      onDeclined = {
         onCapturePermissionDeclined(
           if (language == AppLanguage.TH) {
             "ไม่ได้รับอนุญาตจับภาพหน้าจอ สามารถใช้ปุ่ม 'เลือกรูป' แทนได้ทันที"
@@ -124,24 +121,12 @@ fun CoachLivePanel(
             "Screen capture permission declined. You can pick a screenshot instead."
           }
         )
-      }
-    }
-
-  val notificationLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-      launchLiveProjectionConsent(context) { intent -> projectionLauncher.launch(intent) }
-    }
+      },
+    )
 
   fun onLiveCaptureClick() {
     if (!isQuickCaptureActive) {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-          PackageManager.PERMISSION_GRANTED
-      ) {
-        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-      } else {
-        launchLiveProjectionConsent(context) { intent -> projectionLauncher.launch(intent) }
-      }
+      startProjectionConsent()
     } else if (liveState.countdownSeconds != null) {
       onCancelCountdown()
     } else {
@@ -153,8 +138,8 @@ fun CoachLivePanel(
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().testTag("coach_live_list"),
-    contentPadding = PaddingValues(if (isCompactHeight) 8.dp else 12.dp),
-    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 10.dp),
+    contentPadding = PaddingValues(if (isCompactHeight) 10.dp else 16.dp),
+    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 9.dp else 14.dp),
   ) {
     // Manual Live Trigger Controls (quota-friendly)
     item(key = "live_controls") {
@@ -206,16 +191,12 @@ fun CoachLivePanel(
           }
 
           OutlinedButton(
-            onClick = {
-              photoPickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-              )
-            },
+            onClick = { launchLivePhotoPicker() },
             enabled = !liveState.isAnalyzing,
             modifier =
               Modifier.minimumInteractiveComponentSize().testTag("coach_live_pick_button"),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-            border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.75f)),
+            border = minimalSurfaceBorder(palette.primary.copy(alpha = 0.75f)),
           ) {
             Icon(
               Icons.Default.PhotoLibrary,
@@ -235,13 +216,11 @@ fun CoachLivePanel(
           Surface(
             shape = RoundedCornerShape(10.dp),
             color =
-              if (liveState.autoSpeakLive) AdvantageEmerald.copy(alpha = 0.2f)
+              if (liveState.autoSpeakLive) AdvantageEmerald.copy(alpha = 0.18f)
               else palette.surfaceHigh,
             border =
-              BorderStroke(
-                1.dp,
-                if (liveState.autoSpeakLive) AdvantageEmerald
-                else palette.outline,
+              minimalSurfaceBorder(
+                if (liveState.autoSpeakLive) AdvantageEmerald else palette.outline
               ),
             modifier =
               Modifier.minimumInteractiveComponentSize()
@@ -282,8 +261,8 @@ fun CoachLivePanel(
       item(key = "live_analyzing") {
         Surface(
           shape = MaterialTheme.shapes.medium,
-          color = palette.surfaceHigh,
-          border = BorderStroke(cardBorderWidth, palette.secondary.copy(alpha = 0.7f)),
+          color = palette.surface,
+          border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.7f)),
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column {
@@ -327,14 +306,14 @@ fun CoachLivePanel(
         Surface(
           shape = MaterialTheme.shapes.medium,
           color = ThreatCrimson.copy(alpha = 0.14f),
-          border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.65f)),
+          border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.65f)),
           modifier = Modifier.fillMaxWidth().testTag("coach_live_error_card"),
         ) {
           Text(
             text = err,
             style = MaterialTheme.typography.bodyMedium,
             color = ThreatCrimson,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
           )
         }
       }
@@ -346,13 +325,8 @@ fun CoachLivePanel(
       item(key = "live_empty_guide") {
         Surface(
           shape = MaterialTheme.shapes.medium,
-          color = palette.surfaceHigh,
-          border =
-            BorderStroke(
-              cardBorderWidth,
-              if (prefs.highContrastCards) palette.outlineHighContrast
-              else palette.secondary.copy(alpha = 0.6f),
-            ),
+          color = palette.surface,
+          border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.6f)),
           modifier = Modifier.fillMaxWidth().testTag("coach_live_empty_card"),
         ) {
           Column(
@@ -395,13 +369,13 @@ fun CoachLivePanel(
           }
         Surface(
           shape = MaterialTheme.shapes.medium,
-          color = palette.surfaceHigh,
-          border = BorderStroke(1.5.dp, phaseColor.copy(alpha = 0.75f)),
+          color = palette.surface,
+          border = minimalSurfaceBorder(phaseColor.copy(alpha = 0.75f), width = 1.5.dp),
           modifier = Modifier.fillMaxWidth().testTag("coach_live_result_card"),
         ) {
           Column(
-            modifier = Modifier.padding(if (isCompactHeight) 10.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(if (isCompactHeight) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -410,8 +384,8 @@ fun CoachLivePanel(
             ) {
               Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = phaseColor.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, phaseColor.copy(alpha = 0.55f)),
+                color = phaseColor.copy(alpha = 0.15f),
+                border = minimalSurfaceBorder(phaseColor.copy(alpha = 0.55f)),
               ) {
                 Text(
                   text = if (language == AppLanguage.TH) analysis.phase.labelTh else analysis.phase.labelEn,
@@ -429,8 +403,8 @@ fun CoachLivePanel(
                 if (analysis.usedModelLabel.isNotBlank()) {
                   Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = palette.secondary.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.45f)),
+                    color = palette.surfaceHigh,
+                    border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.45f)),
                   ) {
                     Text(
                       text = analysis.usedModelLabel,
@@ -444,8 +418,8 @@ fun CoachLivePanel(
                 if (analysis.skippedUnpickedCount > 0) {
                   Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = WarningAmber.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.45f)),
+                    color = WarningAmber.copy(alpha = 0.14f),
+                    border = minimalSurfaceBorder(WarningAmber.copy(alpha = 0.45f)),
                   ) {
                     Text(
                       text =
@@ -499,12 +473,11 @@ fun CoachLivePanel(
                   Surface(
                     shape = RoundedCornerShape(8.dp),
                     color =
-                      if (isMe) palette.primary.copy(alpha = 0.2f)
-                      else palette.secondary.copy(alpha = 0.12f),
+                      if (isMe) palette.primary.copy(alpha = 0.18f)
+                      else palette.surfaceHigh,
                     border =
-                      BorderStroke(
-                        1.dp,
-                        if (isMe) palette.primary else palette.secondary.copy(alpha = 0.5f),
+                      minimalSurfaceBorder(
+                        if (isMe) palette.primary else palette.secondary.copy(alpha = 0.5f)
                       ),
                     modifier =
                       Modifier.clip(RoundedCornerShape(8.dp))
@@ -527,8 +500,8 @@ fun CoachLivePanel(
                 analysis.enemies.forEach { enemy ->
                   Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = ThreatCrimson.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.5f)),
+                    color = ThreatCrimson.copy(alpha = 0.14f),
+                    border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.5f)),
                     modifier =
                       Modifier.clip(RoundedCornerShape(8.dp))
                         .clickable { onOpenChampionDetail(enemy.id) },
@@ -558,13 +531,13 @@ fun CoachLivePanel(
         item(key = "live_picks_card") {
           Surface(
             shape = MaterialTheme.shapes.medium,
-            color = palette.surfaceHigh,
-            border = BorderStroke(cardBorderWidth, palette.primary.copy(alpha = 0.7f)),
+            color = palette.surface,
+            border = minimalSurfaceBorder(palette.primary.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth().testTag("coach_live_picks_card"),
           ) {
             Column(
-              modifier = Modifier.padding(if (isCompactHeight) 10.dp else 14.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.padding(if (isCompactHeight) 12.dp else 16.dp),
+              verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
               Text(
                 text =
@@ -614,13 +587,13 @@ fun CoachLivePanel(
         item(key = "live_items_card") {
           Surface(
             shape = MaterialTheme.shapes.medium,
-            color = palette.surfaceHigh,
-            border = BorderStroke(cardBorderWidth, palette.secondary.copy(alpha = 0.7f)),
+            color = palette.surface,
+            border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth().testTag("coach_live_items_card"),
           ) {
             Column(
-              modifier = Modifier.padding(if (isCompactHeight) 10.dp else 14.dp),
-              verticalArrangement = Arrangement.spacedBy(6.dp),
+              modifier = Modifier.padding(if (isCompactHeight) 12.dp else 16.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
                 text =
@@ -637,8 +610,8 @@ fun CoachLivePanel(
                 analysis.recommendedItems.forEach { itemText ->
                   Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = palette.secondary.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.45f)),
+                    color = palette.surfaceHigh,
+                    border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.45f)),
                   ) {
                     Text(
                       text = itemText,
@@ -659,13 +632,13 @@ fun CoachLivePanel(
         item(key = "live_early_plan_card") {
           Surface(
             shape = MaterialTheme.shapes.medium,
-            color = palette.surfaceHigh,
-            border = BorderStroke(cardBorderWidth, AdvantageEmerald.copy(alpha = 0.7f)),
+            color = palette.surface,
+            border = minimalSurfaceBorder(AdvantageEmerald.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth().testTag("coach_live_early_card"),
           ) {
             Column(
-              modifier = Modifier.padding(if (isCompactHeight) 10.dp else 14.dp),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.padding(if (isCompactHeight) 12.dp else 16.dp),
+              verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
               if (analysis.earlyLanePlan.isNotBlank()) {
                 Text(
@@ -687,8 +660,8 @@ fun CoachLivePanel(
               if (analysis.threatAlert.isNotBlank()) {
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = ThreatCrimson.copy(alpha = 0.14f),
-                  border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.55f)),
+                  color = palette.surfaceHigh,
+                  border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.55f)),
                   modifier = Modifier.fillMaxWidth(),
                 ) {
                   Row(

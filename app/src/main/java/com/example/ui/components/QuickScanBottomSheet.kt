@@ -1,16 +1,6 @@
 package com.example.ui.components
 
-import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.pm.PackageManager
-import android.media.projection.MediaProjectionConfig
-import android.media.projection.MediaProjectionManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,12 +40,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,10 +67,11 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurfaceHigh
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.TextPrimaryLight
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -94,24 +83,22 @@ fun QuickScanBottomSheet(
   onNavigateToDraft: () -> Unit,
   onNavigateToCoach: () -> Unit,
   onAnalyzePostGame: (android.net.Uri?, android.graphics.Bitmap?) -> Unit = { _, _ -> },
+  isOverlayHubRunning: Boolean = false,
+  onLaunchOverlayBubble: () -> Unit = {},
   onDismiss: () -> Unit,
 ) {
   val context = LocalContext.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val palette = LocalRiftPalette.current
 
-  val photoPickerLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-      if (uri != null) {
-        coordinator.scanUriAsync(uri, openSheet = true)
-      }
+  val launchPhotoPicker =
+    rememberSafePickVisualMediaLauncher(context) { uri ->
+      coordinator.scanUriAsync(uri, openSheet = true)
     }
 
-  val projectionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-      val data = result.data
-      if (result.resultCode == Activity.RESULT_OK && data != null) {
-        QuickCaptureService.startProjection(context, result.resultCode, data)
-      } else {
+  val requestQuickCaptureStart =
+    rememberSafeScreenCaptureStarter(
+      context = context,
+      onDeclined = {
         coordinator.reportCaptureError(
           if (language == AppLanguage.TH) {
             "ไม่ได้รับอนุญาตให้จับภาพหน้าจอ คุณยังสามารถใช้ปุ่ม 'เลือกรูปที่แคปไว้' หรือแชร์ภาพเข้าแอปได้"
@@ -119,29 +106,11 @@ fun QuickScanBottomSheet(
             "Screen capture permission declined. You can still pick or share a screenshot."
           }
         )
-      }
-    }
+      },
+    )
 
-  val notificationPermissionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-      // Proceed to launch MediaProjection consent regardless (notification still works or falls back)
-      launchScreenCaptureConsent(context) { intent -> projectionLauncher.launch(intent) }
-    }
-
-  fun requestQuickCaptureStart() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-        PackageManager.PERMISSION_GRANTED
-    ) {
-      notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    } else {
-      launchScreenCaptureConsent(context) { intent -> projectionLauncher.launch(intent) }
-    }
-  }
-
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("quick_scan_sheet"),
   ) {
@@ -189,18 +158,17 @@ fun QuickScanBottomSheet(
       // Quick Capture Mode Card (MediaProjection + Notification/Quick Settings Tile)
       Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = palette.surfaceHigh,
         border =
-          BorderStroke(
-            1.2.dp,
+          minimalSurfaceBorder(
             if (state.isQuickCaptureActive) AdvantageEmerald.copy(alpha = 0.7f)
-            else ArcaneCyan.copy(alpha = 0.55f),
+            else ArcaneCyan.copy(alpha = 0.55f)
           ),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
-          modifier = Modifier.padding(12.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.padding(14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -312,7 +280,7 @@ fun QuickScanBottomSheet(
                 modifier =
                   Modifier.minimumInteractiveComponentSize()
                     .testTag("quick_scan_stop_capture_button"),
-                border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.7f)),
+                border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.7f)),
               ) {
                 Icon(
                   Icons.Default.StopCircle,
@@ -322,6 +290,41 @@ fun QuickScanBottomSheet(
                 )
               }
             }
+          }
+          OutlinedButton(
+            onClick = {
+              onDismiss()
+              onLaunchOverlayBubble()
+            },
+            border =
+              minimalSurfaceBorder(
+                if (isOverlayHubRunning) AdvantageEmerald.copy(alpha = 0.75f)
+                else HextechGold.copy(alpha = 0.75f)
+              ),
+            modifier =
+              Modifier.fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("quick_scan_launch_bubble_button"),
+          ) {
+            Icon(
+              Icons.Default.AutoAwesome,
+              contentDescription = null,
+              tint = if (isOverlayHubRunning) AdvantageEmerald else HextechGoldBright,
+              modifier = Modifier.size(17.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text =
+                if (isOverlayHubRunning) {
+                  if (language == AppLanguage.TH) "เปิด Bubble Overlay-Hub (ซ่อนตัวก่อนสแกนอัตโนมัติ)"
+                  else "Open Bubble Overlay-Hub (Zero-Occlusion)"
+                } else {
+                  if (language == AppLanguage.TH) "ปล่อยปุ่ม Bubble Overlay-Hub ทับจอเกม"
+                  else "Launch Floating Bubble Overlay-Hub"
+                },
+              color = if (isOverlayHubRunning) AdvantageEmerald else HextechGoldBright,
+              fontWeight = FontWeight.SemiBold,
+            )
           }
         }
       }
@@ -333,16 +336,12 @@ fun QuickScanBottomSheet(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         OutlinedButton(
-          onClick = {
-            photoPickerLauncher.launch(
-              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-          },
+          onClick = { launchPhotoPicker() },
           modifier =
             Modifier.weight(1f)
               .minimumInteractiveComponentSize()
               .testTag("quick_scan_pick_image_button"),
-          border = BorderStroke(1.dp, HextechGold.copy(alpha = 0.65f)),
+          border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.65f)),
         ) {
           Icon(
             Icons.Default.PhotoLibrary,
@@ -369,7 +368,7 @@ fun QuickScanBottomSheet(
             Modifier.weight(1f)
               .minimumInteractiveComponentSize()
               .testTag("quick_scan_post_game_button"),
-          border = BorderStroke(1.dp, AdvantageEmerald.copy(alpha = 0.7f)),
+          border = minimalSurfaceBorder(AdvantageEmerald.copy(alpha = 0.7f)),
         ) {
           Icon(
             Icons.Default.Analytics,
@@ -407,7 +406,7 @@ fun QuickScanBottomSheet(
             Modifier.fillMaxWidth()
               .heightIn(max = 140.dp)
               .clip(MaterialTheme.shapes.small)
-              .background(HextechSurfaceHigh),
+              .background(palette.surfaceHigh),
           contentAlignment = Alignment.Center,
         ) {
           Image(
@@ -472,7 +471,7 @@ fun QuickScanBottomSheet(
         Surface(
           shape = MaterialTheme.shapes.small,
           color = ThreatCrimson.copy(alpha = 0.14f),
-          border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.6f)),
+          border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.6f)),
           modifier = Modifier.fillMaxWidth().testTag("quick_scan_error_card"),
         ) {
           Text(
@@ -488,12 +487,12 @@ fun QuickScanBottomSheet(
       state.scanResult?.takeIf { it.allies.isNotEmpty() || it.enemies.isNotEmpty() }?.let { res ->
         Surface(
           shape = MaterialTheme.shapes.medium,
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          border = BorderStroke(1.2.dp, HextechGold.copy(alpha = 0.65f)),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(HextechGold.copy(alpha = 0.65f)),
           modifier = Modifier.fillMaxWidth().testTag("quick_scan_result_card"),
         ) {
           Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Row(
@@ -527,8 +526,8 @@ fun QuickScanBottomSheet(
               if (res.skippedUnpickedCount > 0) {
                 Surface(
                   shape = RoundedCornerShape(999.dp),
-                  color = WarningAmber.copy(alpha = 0.18f),
-                  border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.55f)),
+                  color = WarningAmber.copy(alpha = 0.16f),
+                  border = minimalSurfaceBorder(WarningAmber.copy(alpha = 0.55f)),
                 ) {
                   Text(
                     text =
@@ -720,10 +719,11 @@ private fun DetectedChampionChip(
   onClick: () -> Unit,
   onRemove: () -> Unit,
 ) {
+  val palette = LocalRiftPalette.current
   Surface(
     shape = RoundedCornerShape(10.dp),
-    color = accentColor.copy(alpha = if (isHighlightedMe) 0.24f else 0.12f),
-    border = BorderStroke(if (isHighlightedMe) 1.5.dp else 1.dp, accentColor.copy(alpha = 0.75f)),
+    color = if (isHighlightedMe) accentColor.copy(alpha = 0.18f) else palette.surfaceHighest,
+    border = minimalSurfaceBorder(accentColor.copy(alpha = 0.75f), width = if (isHighlightedMe) 1.5.dp else 1.dp),
     modifier = Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),
   ) {
     Row(
@@ -757,18 +757,4 @@ private fun DetectedChampionChip(
       }
     }
   }
-}
-
-private fun launchScreenCaptureConsent(
-  context: Context,
-  onLaunch: (android.content.Intent) -> Unit,
-) {
-  val mgr = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-  val intent =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      mgr.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-    } else {
-      mgr.createScreenCaptureIntent()
-    }
-  onLaunch(intent)
 }

@@ -77,6 +77,7 @@ import com.example.ui.theme.LocalInGameMiniMode
 import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.LocalUiStrings
 import com.example.ui.theme.TextMutedLight
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.theme.riftPaletteFor
 import com.example.ui.viewmodel.HomeUiState
 
@@ -98,6 +99,8 @@ fun HomeDashboardScreen(
   onOpenPatchCenter: () -> Unit,
   onOpenSettings: () -> Unit,
   onCycleDarkTheme: () -> Unit = {},
+  isOverlayHubRunning: Boolean = false,
+  onToggleOverlayHub: () -> Unit = {},
 ) {
   val strings = LocalUiStrings.current
   val palette = LocalRiftPalette.current
@@ -109,8 +112,8 @@ fun HomeDashboardScreen(
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
       modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("home_lazy_column"),
-      contentPadding = PaddingValues(if (isMiniMode) 8.dp else 12.dp),
-      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 8.dp else 10.dp),
+      contentPadding = PaddingValues(if (isMiniMode) 10.dp else 16.dp),
+      verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 10.dp else 14.dp),
     ) {
       // 1. Top Quick Shortcuts Row (1-tap navigation to core tools without crowding screen)
       item {
@@ -132,7 +135,7 @@ fun HomeDashboardScreen(
             QuickShortcutTile(
               icon = Icons.Default.Groups,
               label = if (lang == AppLanguage.TH) "ดราฟต์" else "Draft",
-              accent = palette.secondary,
+              accent = palette.textSecondary,
               onClick = onOpenDraft,
               modifier = Modifier.testTag("home_open_draft_button"),
             )
@@ -150,16 +153,31 @@ fun HomeDashboardScreen(
             QuickShortcutTile(
               icon = Icons.Default.CameraAlt,
               label = if (lang == AppLanguage.TH) "สแกนจอ" else "Scan",
-              accent = AdvantageEmerald,
+              accent = palette.textSecondary,
               onClick = onOpenQuickScan,
               modifier = Modifier.testTag("home_quick_scan_button"),
             )
           }
           item {
             QuickShortcutTile(
+              icon = Icons.Default.AutoAwesome,
+              label =
+                if (isOverlayHubRunning) {
+                  if (lang == AppLanguage.TH) "ปิด Bubble" else "Stop Bubble"
+                } else {
+                  if (lang == AppLanguage.TH) "Bubble ลอย" else "Overlay Hub"
+                },
+              accent = if (isOverlayHubRunning) AdvantageEmerald else palette.primaryBright,
+              filled = isOverlayHubRunning,
+              onClick = onToggleOverlayHub,
+              modifier = Modifier.testTag("home_overlay_hub_button"),
+            )
+          }
+          item {
+            QuickShortcutTile(
               icon = Icons.Default.Shield,
               label = if (lang == AppLanguage.TH) "แชมเปี้ยน" else "Champs",
-              accent = palette.primary,
+              accent = palette.textSecondary,
               onClick = onOpenChampions,
               modifier = Modifier.testTag("home_open_champions_shortcut"),
             )
@@ -168,7 +186,7 @@ fun HomeDashboardScreen(
             QuickShortcutTile(
               icon = Icons.Default.Update,
               label = if (lang == AppLanguage.TH) "แพตช์" else "Patch",
-              accent = palette.secondary,
+              accent = palette.textSecondary,
               onClick = onOpenPatchCenter,
               modifier = Modifier.testTag("home_patch_card"),
             )
@@ -177,7 +195,7 @@ fun HomeDashboardScreen(
             QuickShortcutTile(
               icon = Icons.Default.Settings,
               label = if (lang == AppLanguage.TH) "ตั้งค่า" else "Settings",
-              accent = palette.primary,
+              accent = palette.textSecondary,
               onClick = onOpenSettings,
               modifier = Modifier.testTag("home_settings_card"),
             )
@@ -188,43 +206,43 @@ fun HomeDashboardScreen(
       // 2. Slim Active Patch Version Pill + 1-Tap Dark Theme Switcher Shortcut
       item {
         val hasOtaUpdate = otaStatus is OtaCheckStatus.UpdateReady
-        val pillAccent = if (hasOtaUpdate) AdvantageEmerald else palette.secondary
+        val pillAccent = if (hasOtaUpdate) AdvantageEmerald else palette.textMuted
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Surface(
             onClick = onOpenPatchCenter,
             shape = MaterialTheme.shapes.medium,
-            color = palette.surfaceHigh,
-            border = BorderStroke(1.dp, pillAccent.copy(alpha = 0.45f)),
+            color = palette.surface,
+            border = minimalSurfaceBorder(if (hasOtaUpdate) AdvantageEmerald else null),
             modifier =
               Modifier.weight(1f)
                 .minimumInteractiveComponentSize()
                 .testTag("home_active_patch_pill"),
           ) {
             Row(
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
                 Surface(
                   shape = RoundedCornerShape(6.dp),
-                  color = palette.primary.copy(alpha = 0.16f),
-                  border = BorderStroke(0.75.dp, palette.primary.copy(alpha = 0.55f)),
+                  color = palette.surfaceHigh,
+                  border = minimalSurfaceBorder(palette.primary),
                 ) {
                   Text(
                     text = "Patch $activePatchVersion",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.primaryBright,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     maxLines = 1,
                   )
                 }
@@ -297,8 +315,8 @@ fun HomeDashboardScreen(
                     }
                     Surface(
                       shape = RoundedCornerShape(8.dp),
-                      color = HextechGold.copy(alpha = 0.14f),
-                      border = BorderStroke(0.75.dp, HextechGold.copy(alpha = 0.45f)),
+                      color = palette.primaryContainer,
+                      border = minimalSurfaceBorder(palette.primary),
                       modifier =
                         Modifier.minimumInteractiveComponentSize()
                           .clip(RoundedCornerShape(8.dp))
@@ -309,8 +327,8 @@ fun HomeDashboardScreen(
                         text = "1v5",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = HextechGoldBright,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                        color = palette.primaryBright,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                       )
                     }
                   }
@@ -413,15 +431,15 @@ private fun QuickThemeCycleShortcutTile(
   val palette = LocalRiftPalette.current
   Surface(
     onClick = onClick,
-    shape = RoundedCornerShape(12.dp),
+    shape = MaterialTheme.shapes.medium,
     color = palette.surface,
-    border = BorderStroke(0.95.dp, palette.primary.copy(alpha = 0.55f)),
+    border = minimalSurfaceBorder(palette.primary),
     modifier = modifier.minimumInteractiveComponentSize(),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
       Icon(
         imageVector = Icons.Default.Palette,
@@ -430,11 +448,9 @@ private fun QuickThemeCycleShortcutTile(
         modifier = Modifier.size(16.dp),
       )
       Text(
-        text =
-          if (language == AppLanguage.TH) "ธีม: ${currentPreset.shortLabel(language)}"
-          else "Theme: ${currentPreset.shortLabel(language)}",
+        text = currentPreset.shortLabel(language),
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
       )
@@ -444,14 +460,9 @@ private fun QuickThemeCycleShortcutTile(
           val active = preset == currentPreset
           Box(
             modifier =
-              Modifier.size(if (active) 8.dp else 6.dp)
+              Modifier.size(if (active) 7.dp else 5.dp)
                 .clip(CircleShape)
-                .background(if (active) dotPalette.primary else dotPalette.primary.copy(alpha = 0.35f))
-                .border(
-                  width = if (active) 1.dp else 0.dp,
-                  color = if (active) palette.textPrimary else Color.Transparent,
-                  shape = CircleShape,
-                )
+                .background(if (active) dotPalette.primary else palette.surfaceHighest)
           )
         }
       }
@@ -472,16 +483,12 @@ private fun QuickShortcutTile(
   Surface(
     onClick = onClick,
     shape = RoundedCornerShape(12.dp),
-    color = if (filled) palette.primary.copy(alpha = 0.18f) else palette.surface,
-    border =
-      BorderStroke(
-        width = if (filled) 1.2.dp else 0.9.dp,
-        color = if (filled) palette.primary else palette.outline,
-      ),
+    color = if (filled) palette.primaryContainer else palette.surface,
+    border = minimalSurfaceBorder(if (filled) palette.primary else null),
     modifier = modifier.minimumInteractiveComponentSize(),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -494,7 +501,7 @@ private fun QuickShortcutTile(
       Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = if (filled) palette.primaryBright else MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
       )
@@ -509,6 +516,7 @@ private fun MetaChampionRowCard(
   onOpenProfile: () -> Unit,
   onAnalyzeClick: () -> Unit,
 ) {
+  val palette = LocalRiftPalette.current
   HextechCard(
     modifier = Modifier.fillMaxWidth().testTag("meta_champ_${champion.id}"),
     onClick = onOpenProfile,
@@ -518,7 +526,7 @@ private fun MetaChampionRowCard(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       ChampionCrestAvatar(champion = champion, size = 38.dp)
-      Spacer(modifier = Modifier.width(10.dp))
+      Spacer(modifier = Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -532,7 +540,7 @@ private fun MetaChampionRowCard(
           )
           TierBadge(champion.tierRank)
         }
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -549,18 +557,23 @@ private fun MetaChampionRowCard(
             overflow = TextOverflow.Ellipsis,
           )
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         WinRatePillsRow(champion = champion, language = language)
       }
-      OutlinedButton(
+      Spacer(modifier = Modifier.width(8.dp))
+      Surface(
         onClick = onAnalyzeClick,
+        shape = RoundedCornerShape(10.dp),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(palette.primary),
         modifier = Modifier.minimumInteractiveComponentSize().testTag("quick_analyze_${champion.id}"),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
       ) {
         Text(
           text = "1v5",
           style = MaterialTheme.typography.labelMedium,
           fontWeight = FontWeight.Bold,
+          color = palette.primaryBright,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
       }
     }

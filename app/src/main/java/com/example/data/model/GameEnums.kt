@@ -122,31 +122,31 @@ enum class AppDarkThemePreset(
 ) {
   HEXTECH_OBSIDIAN(
     id = "hextech_obsidian",
-    labelEn = "Hextech Obsidian",
-    labelTh = "Hextech น้ำเงินทอง",
-    shortLabelEn = "Hextech",
-    shortLabelTh = "Hextech",
+    labelEn = "Graphite Cyan",
+    labelTh = "กราไฟต์ ฟ้าหม่น",
+    shortLabelEn = "Graphite",
+    shortLabelTh = "กราไฟต์",
   ),
   VOID_ABYSS(
     id = "void_abyss",
-    labelEn = "Void Abyss",
-    labelTh = "Void ม่วงอวกาศ",
-    shortLabelEn = "Void",
-    shortLabelTh = "Void",
+    labelEn = "Dusk Slate",
+    labelTh = "สเลท ม่วงหม่น",
+    shortLabelEn = "Slate",
+    shortLabelTh = "สเลท",
   ),
   SHADOW_EMERALD(
     id = "shadow_emerald",
-    labelEn = "Shadow Emerald",
-    labelTh = "Shadow เขียวมรกต",
+    labelEn = "Matte Emerald",
+    labelTh = "เขียวมรกตด้าน",
     shortLabelEn = "Emerald",
     shortLabelTh = "มรกต",
   ),
   TACTICAL_CARBON(
     id = "tactical_carbon",
-    labelEn = "Tactical Carbon",
-    labelTh = "Carbon กราไฟต์คม",
-    shortLabelEn = "Carbon",
-    shortLabelTh = "คาร์บอน",
+    labelEn = "OLED Gold",
+    labelTh = "ดำสนิท OLED ทอง",
+    shortLabelEn = "OLED",
+    shortLabelTh = "OLED",
   );
 
   fun displayLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) labelTh else labelEn
@@ -221,5 +221,113 @@ enum class IconSizePreset(
     fun fromId(id: String?): IconSizePreset =
       entries.firstOrNull { it.id == id } ?: COMPACT
   }
+}
+
+enum class OverlayWindowRatioPreset(
+  val id: String,
+  val aspectWidth: Float,
+  val aspectHeight: Float,
+  val labelEn: String,
+  val labelTh: String,
+  val shortLabel: String,
+) {
+  AUTO(
+    id = "auto",
+    aspectWidth = 0f,
+    aspectHeight = 0f,
+    labelEn = "Auto (Per Mode)",
+    labelTh = "อัตโนมัติ (ตามโหมด)",
+    shortLabel = "Auto",
+  ),
+  COMPACT_WIDE(
+    id = "compact_wide",
+    aspectWidth = 16f,
+    aspectHeight = 10f,
+    labelEn = "Compact 16:10",
+    labelTh = "กะทัดรัด 16:10",
+    shortLabel = "16:10",
+  ),
+  BALANCED(
+    id = "balanced",
+    aspectWidth = 4f,
+    aspectHeight = 3f,
+    labelEn = "Balanced 4:3",
+    labelTh = "สมดุล 4:3",
+    shortLabel = "4:3",
+  ),
+  READER_TALL(
+    id = "reader_tall",
+    aspectWidth = 3f,
+    aspectHeight = 4f,
+    labelEn = "Reader 3:4",
+    labelTh = "อ่านยาว 3:4",
+    shortLabel = "3:4",
+  );
+
+  fun displayLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) labelTh else labelEn
+
+  fun next(): OverlayWindowRatioPreset = entries[(ordinal + 1) % entries.size]
+
+  companion object {
+    fun fromId(id: String?): OverlayWindowRatioPreset =
+      entries.firstOrNull { it.id == id } ?: AUTO
+  }
+}
+
+enum class OverlaySizePreset(
+  val id: String,
+  val scaleFactor: Float,
+  val labelEn: String,
+  val labelTh: String,
+  val shortLabel: String,
+) {
+  SMALL("small", 0.86f, "Compact (S)", "เล็ก (S)", "S"),
+  MEDIUM("medium", 1.0f, "Balanced (M)", "กลาง (M)", "M"),
+  LARGE("large", 1.15f, "Spacious (L)", "ใหญ่ (L)", "L");
+
+  fun displayLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) labelTh else labelEn
+
+  fun next(): OverlaySizePreset = entries[(ordinal + 1) % entries.size]
+
+  companion object {
+    fun fromId(id: String?): OverlaySizePreset =
+      entries.firstOrNull { it.id == id } ?: MEDIUM
+  }
+}
+
+enum class OverlayCornerAnchor(
+  val id: String,
+  val labelEn: String,
+  val labelTh: String,
+  val shortTh: String,
+  val shortEn: String,
+) {
+  TOP_RIGHT("top_right", "Top-Right", "ขวาบน (แนะนำ)", "ขวาบน", "TR"),
+  TOP_LEFT("top_left", "Top-Left", "ซ้ายบน", "ซ้ายบน", "TL"),
+  BOTTOM_RIGHT("bottom_right", "Bottom-Right", "ขวาล่าง", "ขวาล่าง", "BR"),
+  BOTTOM_LEFT("bottom_left", "Bottom-Left", "ซ้ายล่าง", "ซ้ายล่าง", "BL");
+
+  fun displayLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) labelTh else labelEn
+
+  fun shortLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) shortTh else shortEn
+
+  fun next(): OverlayCornerAnchor = entries[(ordinal + 1) % entries.size]
+
+  companion object {
+    fun fromId(id: String?): OverlayCornerAnchor =
+      entries.firstOrNull { it.id == id } ?: TOP_RIGHT
+  }
+}
+
+enum class OverlayHubTab(
+  val id: String,
+  val labelEn: String,
+  val labelTh: String,
+) {
+  SCAN("scan", "Scan", "สแกน"),
+  COACH("coach", "AI Coach", "AI โค้ช"),
+  COUNTER_BUILD("counter_build", "Counter", "แก้ทาง/ของ");
+
+  fun displayLabel(lang: AppLanguage): String = if (lang == AppLanguage.TH) labelTh else labelEn
 }
 

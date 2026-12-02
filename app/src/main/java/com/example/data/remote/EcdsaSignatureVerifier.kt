@@ -5,7 +5,8 @@ import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 object EcdsaSignatureVerifier {
   fun sha256Hex(bytes: ByteArray): String {
@@ -17,6 +18,7 @@ object EcdsaSignatureVerifier {
    * Verifies both SHA-256 hex digest and `SHA256withECDSA` (NIST P-256) signature over [packBytes].
    * Accepts either raw Base64 X.509 SubjectPublicKeyInfo or a PEM block.
    */
+  @OptIn(ExperimentalEncodingApi::class)
   fun verifyPack(
     packBytes: ByteArray,
     expectedSha256Hex: String,
@@ -39,8 +41,8 @@ object EcdsaSignatureVerifier {
         error("ECDSA public key is not configured.")
       }
 
-      val keyBytes = Base64.getDecoder().decode(cleanKey)
-      val sigBytes = Base64.getDecoder().decode(signatureBase64.replace(Regex("\\s+"), ""))
+      val keyBytes = Base64.decode(cleanKey)
+      val sigBytes = Base64.decode(signatureBase64.replace(Regex("\\s+"), ""))
 
       val pubKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(keyBytes))
       val verifier = Signature.getInstance("SHA256withECDSA")

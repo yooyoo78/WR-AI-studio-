@@ -105,6 +105,9 @@ class AppContainer(context: Context) {
     OfficialPatchVersionChecker()
   }
   val serverMetaSyncService: ServerMetaSyncService by lazy { ServerMetaSyncService() }
+  val overlayHubCoordinator: com.example.overlay.OverlayHubCoordinator by lazy {
+    com.example.overlay.OverlayHubCoordinator()
+  }
   val quickScanCoordinator: QuickScanCoordinator by lazy {
     QuickScanCoordinator(
       context = appContext,
@@ -180,10 +183,20 @@ class AppContainer(context: Context) {
   companion object {
     @Volatile private var instance: AppContainer? = null
 
-    fun getInstance(context: Context): AppContainer =
-      instance
-        ?: synchronized(this) {
-          instance ?: AppContainer(context.applicationContext).also { instance = it }
+    fun getInstance(context: Context): AppContainer {
+      val appCtx = context.applicationContext
+      val existing = instance
+      if (existing != null && existing.appContext === appCtx) {
+        return existing
+      }
+      return synchronized(this) {
+        val current = instance
+        if (current != null && current.appContext === appCtx) {
+          current
+        } else {
+          AppContainer(appCtx).also { instance = it }
         }
+      }
+    }
   }
 }

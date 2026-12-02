@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,6 +54,7 @@ import com.example.ui.theme.RiftThemePalette
 import com.example.ui.theme.SkillViolet
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,8 +74,8 @@ fun ChampionGamePlanCard(champion: ChampionData, lang: AppLanguage) {
       )
       Surface(
         shape = RoundedCornerShape(6.dp),
-        color = palette.secondary.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.55f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.55f)),
       ) {
         Text(
           text = if (lang == AppLanguage.TH) "3 ช่วงเกม" else "3 Phases",
@@ -248,8 +248,8 @@ fun ChampionCombosCard(champion: ChampionData, lang: AppLanguage) {
       }
       Surface(
         shape = RoundedCornerShape(6.dp),
-        color = palette.primary.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.55f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(palette.primary.copy(alpha = 0.55f)),
       ) {
         Text(
           text = if (lang == AppLanguage.TH) "5 สถานการณ์" else "5 Situations",
@@ -295,11 +295,11 @@ fun ChampionCombosCard(champion: ChampionData, lang: AppLanguage) {
         val sitColor = situationColor(entry.situation, palette)
         Surface(
           shape = RoundedCornerShape(12.dp),
-          color = palette.surfaceNavy,
-          border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.85f)),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(palette.outline.copy(alpha = 0.85f)),
           modifier = Modifier.fillMaxWidth().testTag("combo_entry_${entry.id}"),
         ) {
-          Column(modifier = Modifier.padding(11.dp)) {
+          Column(modifier = Modifier.padding(14.dp)) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
@@ -314,8 +314,8 @@ fun ChampionCombosCard(champion: ChampionData, lang: AppLanguage) {
               )
               Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = sitColor.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, sitColor.copy(alpha = 0.6f)),
+                color = sitColor.copy(alpha = 0.14f),
+                border = minimalSurfaceBorder(sitColor.copy(alpha = 0.6f)),
               ) {
                 Text(
                   text =
@@ -341,8 +341,8 @@ fun ChampionCombosCard(champion: ChampionData, lang: AppLanguage) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   Surface(
                     shape = RoundedCornerShape(7.dp),
-                    color = badgeColor.copy(alpha = 0.18f),
-                    border = BorderStroke(1.1.dp, badgeColor.copy(alpha = 0.78f)),
+                    color = badgeColor.copy(alpha = 0.15f),
+                    border = minimalSurfaceBorder(badgeColor.copy(alpha = 0.78f)),
                   ) {
                     Text(
                       text = token,
@@ -376,8 +376,8 @@ fun ChampionCombosCard(champion: ChampionData, lang: AppLanguage) {
 
             Surface(
               shape = RoundedCornerShape(8.dp),
-              color = palette.secondaryContainer.copy(alpha = 0.45f),
-              border = BorderStroke(0.9.dp, palette.secondary.copy(alpha = 0.55f)),
+              color = palette.surfaceHighest,
+              border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.55f)),
               modifier = Modifier.fillMaxWidth(),
             ) {
               Row(
@@ -453,8 +453,8 @@ fun ChampionTeamSynergyCard(
       }
       Surface(
         shape = RoundedCornerShape(6.dp),
-        color = palette.secondary.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, palette.secondary.copy(alpha = 0.55f)),
+        color = palette.surfaceHigh,
+        border = minimalSurfaceBorder(palette.secondary.copy(alpha = 0.55f)),
       ) {
         Text(
           text = "${partners.size} Duo",
@@ -484,8 +484,8 @@ fun ChampionTeamSynergyCard(
           c.lanes.firstOrNull()?.let { if (lang == AppLanguage.TH) it.labelTh else it.labelEn } ?: ""
         Surface(
           shape = RoundedCornerShape(12.dp),
-          color = palette.surfaceNavy,
-          border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.85f)),
+          color = palette.surfaceHigh,
+          border = minimalSurfaceBorder(palette.outline.copy(alpha = 0.85f)),
           modifier =
             Modifier.fillMaxWidth()
               .minimumInteractiveComponentSize()
@@ -513,21 +513,21 @@ fun ChampionTeamSynergyCard(
                 if (laneText.isNotBlank()) {
                   Surface(
                     shape = RoundedCornerShape(5.dp),
-                    color = palette.surfaceHigh,
-                    border = BorderStroke(0.75.dp, palette.outline),
+                    color = palette.surfaceHighest,
+                    border = minimalSurfaceBorder(palette.outline),
                   ) {
                     Text(
                       text = laneText,
                       style = MaterialTheme.typography.labelSmall,
                       color = palette.textSecondary,
-                      modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                   }
                 }
                 Surface(
                   shape = RoundedCornerShape(5.dp),
-                  color = AdvantageEmerald.copy(alpha = 0.16f),
-                  border = BorderStroke(0.75.dp, AdvantageEmerald.copy(alpha = 0.55f)),
+                  color = AdvantageEmerald.copy(alpha = 0.14f),
+                  border = minimalSurfaceBorder(AdvantageEmerald.copy(alpha = 0.55f)),
                 ) {
                   Text(
                     text = "${partner.synergyScore}%",
@@ -595,10 +595,11 @@ fun ChampionCountersCard(
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       champion.counterChampionIds.mapNotNull { champMap[it] }.forEach { c ->
+        val palette = LocalRiftPalette.current
         Surface(
-          color = ThreatCrimson.copy(alpha = 0.14f),
+          color = palette.surfaceHigh,
           shape = MaterialTheme.shapes.small,
-          border = BorderStroke(0.9.dp, ThreatCrimson.copy(alpha = 0.5f)),
+          border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.5f)),
           modifier =
             Modifier.minimumInteractiveComponentSize()
               .clip(MaterialTheme.shapes.small)
@@ -631,10 +632,11 @@ fun ChampionCountersCard(
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       champion.favorableAgainstIds.mapNotNull { champMap[it] }.forEach { c ->
+        val palette = LocalRiftPalette.current
         Surface(
-          color = AdvantageEmerald.copy(alpha = 0.14f),
+          color = palette.surfaceHigh,
           shape = MaterialTheme.shapes.small,
-          border = BorderStroke(0.9.dp, AdvantageEmerald.copy(alpha = 0.5f)),
+          border = minimalSurfaceBorder(AdvantageEmerald.copy(alpha = 0.5f)),
           modifier =
             Modifier.minimumInteractiveComponentSize()
               .clip(MaterialTheme.shapes.small)

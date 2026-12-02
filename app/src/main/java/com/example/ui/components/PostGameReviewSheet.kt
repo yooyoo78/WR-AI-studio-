@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,9 +83,10 @@ import com.example.ui.theme.AdvantageEmerald
 import com.example.ui.theme.ArcaneCyan
 import com.example.ui.theme.HextechGold
 import com.example.ui.theme.HextechGoldBright
-import com.example.ui.theme.HextechSurfaceHigh
+import com.example.ui.theme.LocalRiftPalette
 import com.example.ui.theme.ThreatCrimson
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.minimalSurfaceBorder
 import com.example.ui.viewmodel.PostGameReviewUiState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -105,21 +105,19 @@ fun PostGameReviewSheet(
   onDismiss: () -> Unit,
 ) {
   BackHandler(onBack = onDismiss)
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showMyChampPicker by remember { mutableStateOf(false) }
   var showEnemyPicker by remember { mutableStateOf(false) }
   var showItemPicker by remember { mutableStateOf(false) }
 
-  val scoreboardPicker =
-    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-      if (uri != null) {
-        onPickScoreboardUri(uri)
-      }
+  val ctx = androidx.compose.ui.platform.LocalContext.current
+  val palette = LocalRiftPalette.current
+  val launchScoreboardPicker =
+    rememberSafePickVisualMediaLauncher(ctx) { uri ->
+      onPickScoreboardUri(uri)
     }
 
-  ModalBottomSheet(
+  AdaptiveModalSheet(
     onDismissRequest = onDismiss,
-    sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
     modifier = Modifier.testTag("post_game_review_sheet"),
   ) {
@@ -167,16 +165,12 @@ fun PostGameReviewSheet(
 
       // Photo Picker Scan Button + Preview
       OutlinedButton(
-        onClick = {
-          scoreboardPicker.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-          )
-        },
+        onClick = { launchScoreboardPicker() },
         modifier =
           Modifier.fillMaxWidth()
             .minimumInteractiveComponentSize()
             .testTag("post_game_pick_image_button"),
-        border = BorderStroke(1.dp, ArcaneCyan.copy(alpha = 0.7f)),
+        border = minimalSurfaceBorder(ArcaneCyan.copy(alpha = 0.7f)),
       ) {
         Icon(
           Icons.Default.PhotoLibrary,
@@ -199,7 +193,7 @@ fun PostGameReviewSheet(
             Modifier.fillMaxWidth()
               .heightIn(max = 120.dp)
               .clip(MaterialTheme.shapes.small)
-              .background(HextechSurfaceHigh),
+              .background(palette.surfaceHigh),
           contentAlignment = Alignment.Center,
         ) {
           Image(
@@ -232,7 +226,7 @@ fun PostGameReviewSheet(
         Surface(
           shape = MaterialTheme.shapes.small,
           color = ThreatCrimson.copy(alpha = 0.14f),
-          border = BorderStroke(1.dp, ThreatCrimson.copy(alpha = 0.6f)),
+          border = minimalSurfaceBorder(ThreatCrimson.copy(alpha = 0.6f)),
           modifier = Modifier.fillMaxWidth(),
         ) {
           Text(
@@ -531,8 +525,8 @@ fun PostGameReviewSheet(
                   val stat = MatchJournalAggregator.mapMistakeStat(tag, 1)
                   Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = WarningAmber.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.55f)),
+                    color = WarningAmber.copy(alpha = 0.14f),
+                    border = minimalSurfaceBorder(WarningAmber.copy(alpha = 0.55f)),
                   ) {
                     Text(
                       text = stat.label(language),

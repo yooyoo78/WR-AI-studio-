@@ -2,6 +2,7 @@ package com.example.data.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -9,16 +10,30 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.example.data.model.AppDarkThemePreset
 import com.example.data.model.AppFontPreset
 import com.example.data.model.AppLanguage
 import com.example.data.model.IconSizePreset
+import com.example.data.model.OverlayCornerAnchor
+import com.example.data.model.OverlaySizePreset
+import com.example.data.model.OverlayWindowRatioPreset
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore: DataStore<Preferences> by
-  preferencesDataStore(name = "rift_companion_prefs")
+private val dataStoresByPath = ConcurrentHashMap<String, DataStore<Preferences>>()
+
+private fun resolvePreferencesDataStore(context: Context): DataStore<Preferences> {
+  val appContext = context.applicationContext
+  val targetFile = appContext.preferencesDataStoreFile("rift_companion_prefs")
+  return dataStoresByPath.computeIfAbsent(targetFile.absolutePath) {
+    PreferenceDataStoreFactory.create(produceFile = { targetFile })
+  }
+}
+
+private val Context.dataStore: DataStore<Preferences>
+  get() = resolvePreferencesDataStore(this)
 
 data class UserPreferences(
   val language: AppLanguage = AppLanguage.TH,
@@ -43,6 +58,12 @@ data class UserPreferences(
   val fontPreset: AppFontPreset = AppFontPreset.NOTO_SANS_THAI,
   val iconSizePreset: IconSizePreset = IconSizePreset.COMPACT,
   val hasSeenMiniWindowTutorial: Boolean = false,
+  val overlayRatioPreset: OverlayWindowRatioPreset = OverlayWindowRatioPreset.AUTO,
+  val overlaySizePreset: OverlaySizePreset = OverlaySizePreset.MEDIUM,
+  val overlayWindowOpacity: Float = 0.94f,
+  val overlayZeroOcclusionScan: Boolean = true,
+  val overlayCornerAnchor: OverlayCornerAnchor = OverlayCornerAnchor.TOP_RIGHT,
+  val overlayCountdownSeconds: Int = 2,
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -69,6 +90,12 @@ class PreferencesRepository(private val context: Context) {
     val FONT_PRESET = stringPreferencesKey("font_preset")
     val ICON_SIZE_PRESET = stringPreferencesKey("icon_size_preset")
     val HAS_SEEN_MINI_TUTORIAL = booleanPreferencesKey("has_seen_mini_window_tutorial")
+    val OVERLAY_RATIO_PRESET = stringPreferencesKey("overlay_ratio_preset")
+    val OVERLAY_SIZE_PRESET = stringPreferencesKey("overlay_size_preset")
+    val OVERLAY_WINDOW_OPACITY = floatPreferencesKey("overlay_window_opacity")
+    val OVERLAY_ZERO_OCCLUSION_SCAN = booleanPreferencesKey("overlay_zero_occlusion_scan")
+    val OVERLAY_CORNER_ANCHOR = stringPreferencesKey("overlay_corner_anchor")
+    val OVERLAY_COUNTDOWN_SECONDS = intPreferencesKey("overlay_countdown_seconds")
   }
 
   val preferencesFlow: Flow<UserPreferences> =
@@ -98,6 +125,12 @@ class PreferencesRepository(private val context: Context) {
         fontPreset = AppFontPreset.fromId(prefs[Keys.FONT_PRESET]),
         iconSizePreset = IconSizePreset.fromId(prefs[Keys.ICON_SIZE_PRESET]),
         hasSeenMiniWindowTutorial = prefs[Keys.HAS_SEEN_MINI_TUTORIAL] ?: false,
+        overlayRatioPreset = OverlayWindowRatioPreset.fromId(prefs[Keys.OVERLAY_RATIO_PRESET]),
+        overlaySizePreset = OverlaySizePreset.fromId(prefs[Keys.OVERLAY_SIZE_PRESET]),
+        overlayWindowOpacity = (prefs[Keys.OVERLAY_WINDOW_OPACITY] ?: 0.94f).coerceIn(0.60f, 1.0f),
+        overlayZeroOcclusionScan = prefs[Keys.OVERLAY_ZERO_OCCLUSION_SCAN] ?: true,
+        overlayCornerAnchor = OverlayCornerAnchor.fromId(prefs[Keys.OVERLAY_CORNER_ANCHOR]),
+        overlayCountdownSeconds = (prefs[Keys.OVERLAY_COUNTDOWN_SECONDS] ?: 2).coerceIn(0, 3),
       )
     }
 
@@ -180,5 +213,29 @@ class PreferencesRepository(private val context: Context) {
 
   suspend fun setHasSeenMiniWindowTutorial(seen: Boolean) {
     context.dataStore.edit { it[Keys.HAS_SEEN_MINI_TUTORIAL] = seen }
+  }
+
+  suspend fun setOverlayRatioPreset(preset: OverlayWindowRatioPreset) {
+    context.dataStore.edit { it[Keys.OVERLAY_RATIO_PRESET] = preset.id }
+  }
+
+  suspend fun setOverlaySizePreset(preset: OverlaySizePreset) {
+    context.dataStore.edit { it[Keys.OVERLAY_SIZE_PRESET] = preset.id }
+  }
+
+  suspend fun setOverlayWindowOpacity(opacity: Float) {
+    context.dataStore.edit { it[Keys.OVERLAY_WINDOW_OPACITY] = opacity.coerceIn(0.60f, 1.0f) }
+  }
+
+  suspend fun setOverlayZeroOcclusionScan(enabled: Boolean) {
+    context.dataStore.edit { it[Keys.OVERLAY_ZERO_OCCLUSION_SCAN] = enabled }
+  }
+
+  suspend fun setOverlayCornerAnchor(anchor: OverlayCornerAnchor) {
+    context.dataStore.edit { it[Keys.OVERLAY_CORNER_ANCHOR] = anchor.id }
+  }
+
+  suspend fun setOverlayCountdownSeconds(seconds: Int) {
+    context.dataStore.edit { it[Keys.OVERLAY_COUNTDOWN_SECONDS] = seconds.coerceIn(0, 3) }
   }
 }

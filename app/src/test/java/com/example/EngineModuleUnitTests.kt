@@ -1147,4 +1147,120 @@ class EngineModuleUnitTests {
         )
     assertTrue("Merged delta payload should pass validation: ${validation.errors}", validation.isValid)
   }
+
+  @Test
+  fun `overlay ratio calculator adapts compactly to corners landscape tabs and size presets`() {
+    val landscapeScan =
+      com.example.overlay.OverlayRatioCalculator.computeWindowDimensions(
+        screenWidthDp = 840,
+        screenHeightDp = 390,
+        activeTab = com.example.data.model.OverlayHubTab.SCAN,
+        ratioPreset = com.example.data.model.OverlayWindowRatioPreset.AUTO,
+        sizePreset = com.example.data.model.OverlaySizePreset.MEDIUM,
+      )
+    val landscapeCounter =
+      com.example.overlay.OverlayRatioCalculator.computeWindowDimensions(
+        screenWidthDp = 840,
+        screenHeightDp = 390,
+        activeTab = com.example.data.model.OverlayHubTab.COUNTER_BUILD,
+        ratioPreset = com.example.data.model.OverlayWindowRatioPreset.AUTO,
+        sizePreset = com.example.data.model.OverlaySizePreset.MEDIUM,
+      )
+    val portraitCoachSmall =
+      com.example.overlay.OverlayRatioCalculator.computeWindowDimensions(
+        screenWidthDp = 390,
+        screenHeightDp = 840,
+        activeTab = com.example.data.model.OverlayHubTab.COACH,
+        ratioPreset = com.example.data.model.OverlayWindowRatioPreset.READER_TALL,
+        sizePreset = com.example.data.model.OverlaySizePreset.SMALL,
+      )
+    val portraitCoachLarge =
+      com.example.overlay.OverlayRatioCalculator.computeWindowDimensions(
+        screenWidthDp = 390,
+        screenHeightDp = 840,
+        activeTab = com.example.data.model.OverlayHubTab.COACH,
+        ratioPreset = com.example.data.model.OverlayWindowRatioPreset.READER_TALL,
+        sizePreset = com.example.data.model.OverlaySizePreset.LARGE,
+      )
+
+    assertEquals(3, com.example.data.model.OverlayHubTab.entries.size)
+    assertTrue(landscapeScan.isLandscape)
+    assertTrue("Landscape corner card must stay <= 44% width", landscapeScan.widthDp <= 370)
+    assertTrue("Landscape counter card must stay <= 44% width", landscapeCounter.widthDp <= 370)
+    assertTrue("Landscape scan should be more compact than Counter/Build", landscapeScan.widthDp < landscapeCounter.widthDp)
+    assertFalse(portraitCoachSmall.isLandscape)
+    assertTrue(portraitCoachLarge.widthDp > portraitCoachSmall.widthDp)
+    assertTrue(portraitCoachLarge.heightDp > portraitCoachSmall.heightDp)
+
+    val topRight =
+      com.example.overlay.OverlayRatioCalculator.cornerWindowPosition(
+        anchor = com.example.data.model.OverlayCornerAnchor.TOP_RIGHT,
+        windowWidthPx = 640,
+        windowHeightPx = 520,
+        screenWidthPx = 2400,
+        screenHeightPx = 1080,
+      )
+    val bottomLeft =
+      com.example.overlay.OverlayRatioCalculator.cornerWindowPosition(
+        anchor = com.example.data.model.OverlayCornerAnchor.BOTTOM_LEFT,
+        windowWidthPx = 640,
+        windowHeightPx = 520,
+        screenWidthPx = 2400,
+        screenHeightPx = 1080,
+      )
+    assertTrue(topRight.x > bottomLeft.x)
+    assertTrue(bottomLeft.y > topRight.y)
+
+    val snappedLeft =
+      com.example.overlay.OverlayRatioCalculator.snapBubblePosition(
+        xPx = 120,
+        yPx = 400,
+        bubbleSizePx = 100,
+        screenWidthPx = 1080,
+        screenHeightPx = 2400,
+      )
+    assertEquals(12, snappedLeft.x)
+    val snappedRight =
+      com.example.overlay.OverlayRatioCalculator.snapBubblePosition(
+        xPx = 800,
+        yPx = 400,
+        bubbleSizePx = 100,
+        screenWidthPx = 1080,
+        screenHeightPx = 2400,
+      )
+    assertEquals(968, snappedRight.x)
+  }
+
+  @Test
+  fun `overlay hub coordinator hides and restores delegate cleanly during zero-occlusion capture`() =
+    kotlinx.coroutines.runBlocking {
+      val coordinator = com.example.overlay.OverlayHubCoordinator()
+      var hiddenState = false
+      var revealedTab: com.example.data.model.OverlayHubTab? = null
+      coordinator.attachServiceDelegate(
+        object : com.example.overlay.OverlayVisibilityDelegate {
+          override fun setHiddenForCleanCapture(hidden: Boolean, onFrameCleared: () -> Unit) {
+            hiddenState = hidden
+            onFrameCleared()
+          }
+
+          override fun revealAfterCleanCapture(openTab: com.example.data.model.OverlayHubTab?) {
+            hiddenState = false
+            revealedTab = openTab
+          }
+        }
+      )
+      coordinator.setServiceRunning(true)
+      coordinator.setExpanded(true, com.example.data.model.OverlayHubTab.COUNTER_BUILD)
+
+      coordinator.hideForCleanCapture()
+      assertTrue(hiddenState)
+      assertTrue(coordinator.state.value.isHiddenForCleanCapture)
+
+      coordinator.restoreAfterCleanCapture(com.example.data.model.OverlayHubTab.SCAN)
+      assertFalse(hiddenState)
+      assertFalse(coordinator.state.value.isHiddenForCleanCapture)
+      assertEquals(com.example.data.model.OverlayHubTab.SCAN, revealedTab)
+      assertEquals(com.example.data.model.OverlayHubTab.SCAN, coordinator.state.value.activeTab)
+    }
 }
