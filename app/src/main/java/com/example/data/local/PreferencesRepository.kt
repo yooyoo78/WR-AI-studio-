@@ -23,9 +23,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val dataStoresByPath = ConcurrentHashMap<String, DataStore<Preferences>>()
+private @Volatile var dataStoreAppContext: Context? = null
 
 private fun resolvePreferencesDataStore(context: Context): DataStore<Preferences> {
   val appContext = context.applicationContext
+  if (appContext !== dataStoreAppContext) {
+    synchronized(dataStoresByPath) {
+      if (appContext !== dataStoreAppContext) {
+        dataStoresByPath.clear()
+        dataStoreAppContext = appContext
+      }
+    }
+  }
   val targetFile = appContext.preferencesDataStoreFile("rift_companion_prefs")
   return dataStoresByPath.computeIfAbsent(targetFile.absolutePath) {
     PreferenceDataStoreFactory.create(produceFile = { targetFile })
