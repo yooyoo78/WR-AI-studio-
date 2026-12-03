@@ -1352,11 +1352,17 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("settings_font_kanit").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
+    val appContext = ApplicationProvider.getApplicationContext<Context>()
+    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
+
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_icon_size_standard"))
     composeTestRule.onNodeWithTag("settings_icon_size_standard").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 8000) {
+      runBlocking { prefsRepo.preferencesFlow.first() }.iconSizePreset == IconSizePreset.STANDARD
+    }
 
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
@@ -1364,8 +1370,6 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("settings_icon_size_compact").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
-    val appContext = ApplicationProvider.getApplicationContext<Context>()
-    val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
     composeTestRule.waitUntil(timeoutMillis = 8000) {
       val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
       prefs.darkThemePreset == AppDarkThemePreset.SHADOW_EMERALD &&

@@ -5,20 +5,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.AppContainer
-import com.example.data.local.UserPreferences
+import com.example.data.model.AppLanguage
 import com.example.data.model.OverlayCornerAnchor
 import com.example.data.model.OverlayHubTab
 import com.example.data.model.OverlaySizePreset
 import com.example.data.model.OverlayWindowRatioPreset
 import com.example.overlay.OverlayHubRootContent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -46,13 +47,7 @@ class OverlayHubRobolectricTest {
       container.overlayHubCoordinator.setTuningDrawerOpen(false)
     }
 
-    var observedPrefs = UserPreferences()
     composeRule.setContent {
-      val prefsState by
-        container.preferencesRepository.preferencesFlow.collectAsStateWithLifecycle(
-          initialValue = UserPreferences()
-        )
-      observedPrefs = prefsState
       OverlayHubRootContent(
         appContainer = container,
         ratioLabel = "Auto 4:3",
@@ -72,14 +67,30 @@ class OverlayHubRobolectricTest {
     composeRule.onNodeWithTag("overlay_header_tuning_button").assertIsDisplayed().performClick()
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("overlay_tuning_drawer").assertIsDisplayed()
-    composeRule.onNodeWithTag("overlay_tune_corner_bottom_left").performClick()
+
+    composeRule
+      .onNodeWithTag("overlay_tune_corner_bottom_left")
+      .performScrollTo()
+      .assertIsDisplayed()
+      .performClick()
     composeRule.waitForIdle()
-    composeRule.onNodeWithTag("overlay_tune_size_small").performClick()
+
+    composeRule
+      .onNodeWithTag("overlay_tune_size_small")
+      .performScrollTo()
+      .assertIsDisplayed()
+      .performClick()
     composeRule.waitForIdle()
-    composeRule.waitUntil(timeoutMillis = 8000) {
-      observedPrefs.overlayCornerAnchor == OverlayCornerAnchor.BOTTOM_LEFT &&
-        observedPrefs.overlaySizePreset == OverlaySizePreset.SMALL
+
+    composeRule.waitUntil(timeoutMillis = 10000) {
+      val prefs = runBlocking { container.preferencesRepository.preferencesFlow.first() }
+      prefs.overlayCornerAnchor == OverlayCornerAnchor.BOTTOM_LEFT &&
+        prefs.overlaySizePreset == OverlaySizePreset.SMALL
     }
+    composeRule
+      .onNodeWithTag("overlay_header_corner_button")
+      .assertTextContains(OverlayCornerAnchor.BOTTOM_LEFT.shortLabel(AppLanguage.TH))
+
     // Close tuning drawer cleanly
     composeRule.onNodeWithTag("overlay_header_tuning_button").performClick()
     composeRule.waitForIdle()
