@@ -1357,12 +1357,14 @@ class ExampleRobolectricTest {
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_theme_shadow_emerald"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_theme_shadow_emerald").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_font_kanit"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_font_kanit").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
@@ -1372,6 +1374,7 @@ class ExampleRobolectricTest {
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_icon_size_standard"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_icon_size_standard").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
     composeTestRule.waitUntil(timeoutMillis = 15000) {
@@ -1381,6 +1384,7 @@ class ExampleRobolectricTest {
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_icon_size_compact"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_icon_size_compact").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
@@ -1589,30 +1593,35 @@ class ExampleRobolectricTest {
     composeTestRule
       .onNodeWithTag("coach_appearance_lazy_column")
       .performScrollToNode(hasTestTag("coach_quick_theme_void_abyss"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_theme_void_abyss").performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule
       .onNodeWithTag("coach_appearance_lazy_column")
       .performScrollToNode(hasTestTag("coach_quick_font_kanit"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_font_kanit").performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule
       .onNodeWithTag("coach_appearance_lazy_column")
       .performScrollToNode(hasTestTag("coach_quick_scale_large"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_scale_large").performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule
       .onNodeWithTag("coach_appearance_lazy_column")
       .performScrollToNode(hasTestTag("coach_quick_icon_standard"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_icon_standard").performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule
       .onNodeWithTag("coach_appearance_lazy_column")
       .performScrollToNode(hasTestTag("coach_quick_high_contrast"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("coach_quick_high_contrast").performClick()
     composeTestRule.waitForIdle()
 
@@ -1662,6 +1671,7 @@ class ExampleRobolectricTest {
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_overlay_ratio_compact_wide"))
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_overlay_ratio_compact_wide").performClick()
     composeTestRule.waitForIdle()
 
