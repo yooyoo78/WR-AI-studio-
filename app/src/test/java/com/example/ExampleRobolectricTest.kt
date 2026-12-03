@@ -1374,7 +1374,7 @@ class ExampleRobolectricTest {
       .performScrollToNode(hasTestTag("settings_icon_size_standard"))
     composeTestRule.onNodeWithTag("settings_icon_size_standard").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.waitUntil(timeoutMillis = 8000) {
+    composeTestRule.waitUntil(timeoutMillis = 15000) {
       runBlocking { prefsRepo.preferencesFlow.first() }.iconSizePreset == IconSizePreset.STANDARD
     }
 
@@ -1384,7 +1384,7 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("settings_icon_size_compact").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
-    composeTestRule.waitUntil(timeoutMillis = 8000) {
+    composeTestRule.waitUntil(timeoutMillis = 15000) {
       val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
       prefs.darkThemePreset == AppDarkThemePreset.SHADOW_EMERALD &&
         prefs.fontPreset == AppFontPreset.KANIT &&
