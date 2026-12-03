@@ -677,7 +677,10 @@ private fun OverlayQuickTuningDrawer(
         }
       }
 
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
         OverlayCornerAnchor.entries.forEach { corner ->
           FilterChip(
             selected = preferences.overlayCornerAnchor == corner,

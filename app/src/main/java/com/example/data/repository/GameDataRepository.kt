@@ -38,6 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val TAG = "GameDataRepository"
@@ -92,14 +94,18 @@ class GameDataRepository(
   val patchSnapshots: Flow<List<PatchSnapshotSummary>> =
     dao.observePatchSnapshots().map { list -> list.map { it.toSummary() } }
 
+  private val seedMutex = Mutex()
+
   suspend fun ensureSeeded() {
     withContext(Dispatchers.IO) {
-      val currentRev = preferencesRepository.preferencesFlow.first().seedRevision
-      val isEmpty = dao.getChampionCount() == 0
-      if (isEmpty || currentRev < CURRENT_SEED_REVISION) {
-        val result = seedFromAssets(replaceExisting = true)
-        if (result is ImportResult.Success) {
-          preferencesRepository.setSeedRevision(CURRENT_SEED_REVISION)
+      seedMutex.withLock {
+        val currentRev = preferencesRepository.preferencesFlow.first().seedRevision
+        val isEmpty = dao.getChampionCount() == 0
+        if (isEmpty || currentRev < CURRENT_SEED_REVISION) {
+          val result = seedFromAssets(replaceExisting = true)
+          if (result is ImportResult.Success) {
+            preferencesRepository.setSeedRevision(CURRENT_SEED_REVISION)
+          }
         }
       }
     }

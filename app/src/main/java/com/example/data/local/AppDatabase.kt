@@ -33,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
 
   companion object {
     @Volatile private var INSTANCE: AppDatabase? = null
+    @Volatile private var instanceAppContext: Context? = null
 
     val MIGRATION_1_2 =
       object : Migration(1, 2) {
@@ -155,26 +156,38 @@ abstract class AppDatabase : RoomDatabase() {
       }
 
     fun getInstance(context: Context): AppDatabase {
-      return INSTANCE
-        ?: synchronized(this) {
-          INSTANCE
-            ?: Room.databaseBuilder(
-                context.applicationContext,
-                AppDatabase::class.java,
-                "wild_rift_companion.db",
-              )
-              .addMigrations(
-                MIGRATION_1_2,
-                MIGRATION_2_3,
-                MIGRATION_3_4,
-                MIGRATION_4_5,
-                MIGRATION_5_6,
-                MIGRATION_6_7,
-              )
-              .fallbackToDestructiveMigration(dropAllTables = true)
-              .build()
-              .also { INSTANCE = it }
+      val appCtx = context.applicationContext
+      val existing = INSTANCE
+      if (existing != null && instanceAppContext === appCtx) {
+        return existing
+      }
+      return synchronized(this) {
+        val current = INSTANCE
+        if (current != null && instanceAppContext === appCtx) {
+          current
+        } else {
+          runCatching { current?.close() }
+          Room.databaseBuilder(
+              appCtx,
+              AppDatabase::class.java,
+              "wild_rift_companion.db",
+            )
+            .addMigrations(
+              MIGRATION_1_2,
+              MIGRATION_2_3,
+              MIGRATION_3_4,
+              MIGRATION_4_5,
+              MIGRATION_5_6,
+              MIGRATION_6_7,
+            )
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
+            .also {
+              INSTANCE = it
+              instanceAppContext = appCtx
+            }
         }
+      }
     }
   }
 }

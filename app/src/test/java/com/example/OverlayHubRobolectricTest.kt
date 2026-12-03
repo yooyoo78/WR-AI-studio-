@@ -6,12 +6,17 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import coil.Coil
+import coil.ImageLoader
 import com.example.core.AppContainer
 import com.example.data.model.AppLanguage
 import com.example.data.model.OverlayCornerAnchor
@@ -19,8 +24,12 @@ import com.example.data.model.OverlayHubTab
 import com.example.data.model.OverlaySizePreset
 import com.example.data.model.OverlayWindowRatioPreset
 import com.example.overlay.OverlayHubRootContent
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +41,20 @@ import org.robolectric.annotation.Config
 class OverlayHubRobolectricTest {
 
   @get:Rule val composeRule = createComposeRule()
+
+  @Before
+  fun setupOfflineCoil() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    Coil.setImageLoader(
+      ImageLoader.Builder(context)
+        .okHttpClient {
+          OkHttpClient.Builder()
+            .addInterceptor { throw IOException("Network image loading disabled in Robolectric") }
+            .build()
+        }
+        .build()
+    )
+  }
 
   @Test
   fun `curated 3-tab corner bubble card switches tabs tunes corner and opens inline pickers without modals`() {
@@ -68,28 +91,38 @@ class OverlayHubRobolectricTest {
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("overlay_tuning_drawer").assertIsDisplayed()
 
-    composeRule
-      .onNodeWithTag("overlay_tune_corner_bottom_left")
-      .performScrollTo()
-      .assertIsDisplayed()
-      .performClick()
-    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("overlay_tune_corner_bottom_left").performScrollTo().assertIsDisplayed().performClick()
+    val expectedCornerLabel = OverlayCornerAnchor.BOTTOM_LEFT.shortLabel(AppLanguage.TH)
+    composeRule.waitUntil(timeoutMillis = 5000) {
+      composeRule
+        .onAllNodes(hasTestTag("overlay_tune_corner_bottom_left") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty() &&
+        composeRule
+          .onAllNodes(hasTestTag("overlay_header_corner_button") and hasText(expectedCornerLabel, substring = true))
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
 
-    composeRule
-      .onNodeWithTag("overlay_tune_size_small")
-      .performScrollTo()
-      .assertIsDisplayed()
-      .performClick()
-    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("overlay_tune_size_small").performScrollTo().assertIsDisplayed().performClick()
+    composeRule.waitUntil(timeoutMillis = 5000) {
+      composeRule
+        .onAllNodes(hasTestTag("overlay_tune_size_small") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
 
-    composeRule.waitUntil(timeoutMillis = 10000) {
-      val prefs = runBlocking { container.preferencesRepository.preferencesFlow.first() }
-      prefs.overlayCornerAnchor == OverlayCornerAnchor.BOTTOM_LEFT &&
-        prefs.overlaySizePreset == OverlaySizePreset.SMALL
+    runBlocking {
+      withTimeout(5000) {
+        container.preferencesRepository.preferencesFlow.first { prefs ->
+          prefs.overlayCornerAnchor == OverlayCornerAnchor.BOTTOM_LEFT &&
+            prefs.overlaySizePreset == OverlaySizePreset.SMALL
+        }
+      }
     }
     composeRule
       .onNodeWithTag("overlay_header_corner_button")
-      .assertTextContains(OverlayCornerAnchor.BOTTOM_LEFT.shortLabel(AppLanguage.TH))
+      .assertTextContains(expectedCornerLabel)
 
     // Close tuning drawer cleanly
     composeRule.onNodeWithTag("overlay_header_tuning_button").performClick()

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import coil.Coil
+import coil.ImageLoader
 import com.example.core.AppContainer
 import com.example.data.ai.AiModelCatalog
 import com.example.data.ai.AiProviderId
@@ -51,8 +54,11 @@ import com.example.domain.engine.ComboDifficulty
 import com.example.domain.engine.ComboSituation
 import com.example.domain.engine.RawChampionScanPayload
 import com.example.ui.viewmodel.CoachViewModel
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -71,6 +77,15 @@ class ExampleRobolectricTest {
   @Before
   fun resetSharedPreferences() {
     val context = ApplicationProvider.getApplicationContext<Context>()
+    Coil.setImageLoader(
+      ImageLoader.Builder(context)
+        .okHttpClient {
+          OkHttpClient.Builder()
+            .addInterceptor { throw IOException("Network image loading disabled in Robolectric") }
+            .build()
+        }
+        .build()
+    )
     val container = AppContainer.getInstance(context)
     val repo = container.preferencesRepository
     runBlocking {
@@ -1367,14 +1382,24 @@ class ExampleRobolectricTest {
       .performScrollToNode(hasTestTag("settings_theme_shadow_emerald"))
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_theme_shadow_emerald").assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 5000) {
+      composeTestRule
+        .onAllNodes(hasTestTag("settings_theme_shadow_emerald") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
 
     composeTestRule
       .onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_font_kanit"))
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_font_kanit").assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 5000) {
+      composeTestRule
+        .onAllNodes(hasTestTag("settings_font_kanit") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
 
     val appContext = ApplicationProvider.getApplicationContext<Context>()
     val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
@@ -1384,9 +1409,16 @@ class ExampleRobolectricTest {
       .performScrollToNode(hasTestTag("settings_icon_size_standard"))
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_icon_size_standard").assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.waitUntil(timeoutMillis = 15000) {
-      runBlocking { prefsRepo.preferencesFlow.first() }.iconSizePreset == IconSizePreset.STANDARD
+    composeTestRule.waitUntil(timeoutMillis = 5000) {
+      composeTestRule
+        .onAllNodes(hasTestTag("settings_icon_size_standard") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
+    runBlocking {
+      withTimeout(5000) {
+        prefsRepo.preferencesFlow.first { it.iconSizePreset == IconSizePreset.STANDARD }
+      }
     }
 
     composeTestRule
@@ -1394,15 +1426,22 @@ class ExampleRobolectricTest {
       .performScrollToNode(hasTestTag("settings_icon_size_compact"))
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("settings_icon_size_compact").assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
-
-    composeTestRule.waitUntil(timeoutMillis = 15000) {
-      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
-      prefs.darkThemePreset == AppDarkThemePreset.SHADOW_EMERALD &&
-        prefs.fontPreset == AppFontPreset.KANIT &&
-        prefs.iconSizePreset == IconSizePreset.COMPACT
+    composeTestRule.waitUntil(timeoutMillis = 5000) {
+      composeTestRule
+        .onAllNodes(hasTestTag("settings_icon_size_compact") and isSelected())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
     }
-    val saved = runBlocking { prefsRepo.preferencesFlow.first() }
+
+    val saved = runBlocking {
+      withTimeout(5000) {
+        prefsRepo.preferencesFlow.first { prefs ->
+          prefs.darkThemePreset == AppDarkThemePreset.SHADOW_EMERALD &&
+            prefs.fontPreset == AppFontPreset.KANIT &&
+            prefs.iconSizePreset == IconSizePreset.COMPACT
+        }
+      }
+    }
     assertEquals(AppDarkThemePreset.SHADOW_EMERALD, saved.darkThemePreset)
     assertEquals(AppFontPreset.KANIT, saved.fontPreset)
     assertEquals(IconSizePreset.COMPACT, saved.iconSizePreset)
@@ -1478,9 +1517,12 @@ class ExampleRobolectricTest {
     // Persist seen flag in DataStore
     val appContext = ApplicationProvider.getApplicationContext<Context>()
     val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
-      prefs.inGameMiniMode && prefs.hasSeenMiniWindowTutorial
+    runBlocking {
+      withTimeout(5000) {
+        prefsRepo.preferencesFlow.first { prefs ->
+          prefs.inGameMiniMode && prefs.hasSeenMiniWindowTutorial
+        }
+      }
     }
 
     // Replay from Settings Mini-Window card
@@ -1636,13 +1678,16 @@ class ExampleRobolectricTest {
     // Verify PreferencesRepository persisted all changes bi-directionally
     val appContext = ApplicationProvider.getApplicationContext<Context>()
     val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
-    composeTestRule.waitUntil(timeoutMillis = 8000) {
-      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
-      prefs.darkThemePreset == AppDarkThemePreset.VOID_ABYSS &&
-        prefs.fontPreset == AppFontPreset.KANIT &&
-        prefs.fontScaleMultiplier >= 1.1f &&
-        prefs.iconSizePreset == IconSizePreset.STANDARD &&
-        prefs.highContrastCards
+    runBlocking {
+      withTimeout(8000) {
+        prefsRepo.preferencesFlow.first { prefs ->
+          prefs.darkThemePreset == AppDarkThemePreset.VOID_ABYSS &&
+            prefs.fontPreset == AppFontPreset.KANIT &&
+            prefs.fontScaleMultiplier >= 1.1f &&
+            prefs.iconSizePreset == IconSizePreset.STANDARD &&
+            prefs.highContrastCards
+        }
+      }
     }
 
     // Dismiss sheet & switch to AI tab to test categorized 1-click strategy prompts
@@ -1697,11 +1742,14 @@ class ExampleRobolectricTest {
 
     val appContext = ApplicationProvider.getApplicationContext<Context>()
     val prefsRepo = AppContainer.getInstance(appContext).preferencesRepository
-    composeTestRule.waitUntil(timeoutMillis = 8000) {
-      val prefs = runBlocking { prefsRepo.preferencesFlow.first() }
-      prefs.overlayRatioPreset == OverlayWindowRatioPreset.COMPACT_WIDE &&
-        prefs.overlaySizePreset == OverlaySizePreset.SMALL &&
-        !prefs.overlayZeroOcclusionScan
+    runBlocking {
+      withTimeout(8000) {
+        prefsRepo.preferencesFlow.first { prefs ->
+          prefs.overlayRatioPreset == OverlayWindowRatioPreset.COMPACT_WIDE &&
+            prefs.overlaySizePreset == OverlaySizePreset.SMALL &&
+            !prefs.overlayZeroOcclusionScan
+        }
+      }
     }
   }
 }

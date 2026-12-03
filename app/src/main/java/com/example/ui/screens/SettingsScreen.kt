@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
@@ -167,7 +169,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(if (isMiniMode) 10.dp else 14.dp),
       ) {
         // Language Selector (Thai default + English)
-        item {
+        item(key = "settings_lang_section") {
           HextechCard(accentColor = palette.primary) {
             Text(text = strings.languageSectionTitle, style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(10.dp))
@@ -187,7 +189,7 @@ fun SettingsScreen(
         }
 
         // 4 Dark GUI Theme Modes
-        item {
+        item(key = "settings_theme_section") {
           HextechCard(
             accentColor = palette.primary,
             modifier = Modifier.testTag("settings_theme_card"),
@@ -235,6 +237,7 @@ fun SettingsScreen(
                     else minimalSurfaceBorder(),
                   modifier =
                     Modifier.minimumInteractiveComponentSize()
+                      .semantics { this.selected = selected }
                       .clip(RoundedCornerShape(12.dp))
                       .clickable { onSelectThemePreset(preset) }
                       .testTag("settings_theme_${preset.id}"),
@@ -279,7 +282,7 @@ fun SettingsScreen(
         }
 
         // AI Coach Free Models, External Keys & Persistent Cache
-        item {
+        item(key = "settings_ai_providers_section") {
           val activeSpec = AiModelCatalog.findById(preferences.selectedCoachModelId)
           HextechCard(
             accentColor = palette.secondary,
@@ -389,7 +392,7 @@ fun SettingsScreen(
         }
 
         // Font Family & Adjustable Text Readability Controls
-        item {
+        item(key = "settings_font_section") {
           HextechCard(
             accentColor = palette.secondary,
             modifier = Modifier.testTag("settings_font_card"),
@@ -425,14 +428,16 @@ fun SettingsScreen(
 
             FlowRow(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(4.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               AppFontPreset.entries.forEach { fontOption ->
                 val isSelected = preferences.fontPreset == fontOption
                 FilterChip(
                   selected = isSelected,
                   onClick = { onSelectFontPreset(fontOption) },
-                  modifier = Modifier.testTag("settings_font_${fontOption.id}"),
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize()
+                      .testTag("settings_font_${fontOption.id}"),
                   label = {
                     Text(
                       text = fontOption.displayLabel(lang),
@@ -453,14 +458,16 @@ fun SettingsScreen(
 
             FlowRow(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalArrangement = Arrangement.spacedBy(4.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               TextScalePreset.PRESETS.forEach { preset ->
                 val isSelected = abs(preferences.fontScaleMultiplier - preset.multiplier) < 0.03f
                 FilterChip(
                   selected = isSelected,
                   onClick = { onChangeFontScale(preset.multiplier) },
-                  modifier = Modifier.testTag("settings_scale_${preset.id}"),
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize()
+                      .testTag("settings_scale_${preset.id}"),
                   label = {
                     Text(if (lang == AppLanguage.TH) preset.labelTh else preset.labelEn)
                   },
@@ -499,7 +506,7 @@ fun SettingsScreen(
         }
 
         // Icon Size Preset (Compact vs Standard) for Skills, Items, Spells & Runes
-        item {
+        item(key = "settings_icon_size_section") {
           HextechCard(
             accentColor = palette.primary,
             modifier = Modifier.testTag("settings_icon_size_card"),
@@ -533,7 +540,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
               horizontalArrangement = Arrangement.spacedBy(10.dp),
-              verticalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               IconSizePreset.entries.forEach { preset ->
                 FilterChip(
@@ -584,7 +591,7 @@ fun SettingsScreen(
         }
 
         // Overlay-Hub (Curated 3-Tab Corner Bubble Card)
-        item {
+        item(key = "settings_overlay_hub_section") {
           HextechCard(
             accentColor = palette.primaryBright,
             modifier = Modifier.testTag("settings_overlay_hub_card"),
@@ -775,7 +782,7 @@ fun SettingsScreen(
         }
 
         // In-Game Mini-Window Mode
-        item {
+        item(key = "settings_mini_mode_section") {
           HextechCard(accentColor = palette.secondary) {
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -837,7 +844,7 @@ fun SettingsScreen(
         }
 
         // High-Contrast Card Borders
-        item {
+        item(key = "settings_contrast_section") {
           HextechCard {
             Row(
               modifier = Modifier.fillMaxWidth(),
