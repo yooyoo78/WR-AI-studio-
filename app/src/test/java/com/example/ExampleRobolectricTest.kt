@@ -70,8 +70,10 @@ class ExampleRobolectricTest {
   @Before
   fun resetSharedPreferences() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val repo = AppContainer.getInstance(context).preferencesRepository
+    val container = AppContainer.getInstance(context)
+    val repo = container.preferencesRepository
     runBlocking {
+      container.gameDataRepository.ensureSeeded()
       repo.setLanguage(AppLanguage.TH)
       repo.setInGameMiniMode(false)
       repo.setHasSeenMiniWindowTutorial(false)
@@ -448,6 +450,15 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("coach_compact_topbar").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_advice_spotlight").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_playbook_list").assertIsDisplayed()
+    composeTestRule.waitUntil(timeoutMillis = 8000) {
+      composeTestRule
+        .onAllNodes(hasTestTag("coach_speak_button_playbook_0"))
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+    }
+    composeTestRule
+      .onNodeWithTag("coach_playbook_list")
+      .performScrollToNode(hasTestTag("coach_speak_button_playbook_0"))
     composeTestRule.onNodeWithTag("coach_speak_button_playbook_0").assertIsDisplayed()
 
     // Change lane via compact dropdown pill
@@ -471,6 +482,9 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("coach_api_keys_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_cache_stats_badge").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_chat_list").assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("coach_chat_list")
+      .performScrollToNode(hasTestTag("coach_quick_prompt_0"))
     composeTestRule.onNodeWithTag("coach_quick_prompt_0").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_question_input").assertIsDisplayed()
     composeTestRule.onNodeWithTag("coach_send_button").assertIsDisplayed()
