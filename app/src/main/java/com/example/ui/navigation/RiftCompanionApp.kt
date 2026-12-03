@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -17,14 +18,17 @@ import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -36,11 +40,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +72,7 @@ import com.example.data.remote.LiveVersionCheckState
 import com.example.overlay.LiveCaptureConsumer
 import com.example.overlay.OverlayActionBridge
 import com.example.overlay.OverlayHubService
+import com.example.ui.components.GameHubDrawerSheet
 import com.example.ui.components.LiveVersionCheckSheet
 import com.example.ui.components.MiniWindowTutorialOverlay
 import com.example.ui.components.PostGameReviewSheet
@@ -90,6 +98,7 @@ import com.example.ui.viewmodel.ChampionsViewModel
 import com.example.ui.viewmodel.CoachViewModel
 import com.example.ui.viewmodel.DraftViewModel
 import com.example.ui.viewmodel.HomeAndPatchViewModel
+import kotlinx.coroutines.launch
 
 object NavRoutes {
   const val HOME = "home"
@@ -272,13 +281,72 @@ fun RiftCompanionApp(appContainer: AppContainer) {
         }
       }
 
+      val drawerState = rememberDrawerState(DrawerValue.Closed)
+      val drawerScope = rememberCoroutineScope()
+      val activePatchLabel =
+        prefs.activePatchLabel.ifBlank { homeState.activePatch?.version ?: "7.3f" }
+
+      BackHandler(enabled = drawerState.isOpen) {
+        drawerScope.launch { drawerState.close() }
+      }
+
       Box(modifier = Modifier.fillMaxSize()) {
+      ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = showChrome,
+        drawerContent = {
+          GameHubDrawerSheet(
+            currentRoute = currentRoute,
+            language = prefs.language,
+            activePatchVersion = activePatchLabel,
+            currentThemePreset = prefs.darkThemePreset,
+            isOverlayHubRunning = overlayHubState.isServiceRunning,
+            onNavigateRoute = { route ->
+              drawerScope.launch { drawerState.close() }
+              navigateTopLevel(route)
+            },
+            onOpenQuickScan = {
+              drawerScope.launch { drawerState.close() }
+              appContainer.quickScanCoordinator.openSheet()
+            },
+            onToggleOverlayHub = {
+              drawerScope.launch { drawerState.close() }
+              toggleOverlayHub(!overlayHubState.isServiceRunning)
+            },
+            onOpenPatchCenter = {
+              drawerScope.launch { drawerState.close() }
+              navController.navigate(NavRoutes.PATCH_CENTER)
+            },
+            onOpenSettings = {
+              drawerScope.launch { drawerState.close() }
+              navController.navigate(NavRoutes.SETTINGS)
+            },
+            onCycleDarkTheme = homePatchVm::cycleDarkThemePreset,
+            onCloseDrawer = { drawerScope.launch { drawerState.close() } },
+          )
+        },
+      ) {
       Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
           if (showChrome) {
             TopAppBar(
+              navigationIcon = {
+                IconButton(
+                  onClick = { drawerScope.launch { drawerState.open() } },
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize().testTag("topbar_drawer_button"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Menu,
+                    contentDescription =
+                      if (prefs.language == AppLanguage.TH) "เปิดเมนูศูนย์รวมเครื่องมือ"
+                      else "Open Game Hub Menu",
+                    tint = palette.textPrimary,
+                  )
+                }
+              },
               title = {
                 Text(
                   text =
@@ -291,15 +359,16 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                       else -> strings.appTitle
                     },
                   style =
-                    if (effectiveMiniMode) MaterialTheme.typography.titleMedium
-                    else MaterialTheme.typography.titleLarge,
+                    (if (effectiveMiniMode) MaterialTheme.typography.titleMedium
+                     else MaterialTheme.typography.titleLarge)
+                      .copy(fontWeight = FontWeight.Bold),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
               },
               colors =
                 TopAppBarDefaults.topAppBarColors(
-                  containerColor = MaterialTheme.colorScheme.background,
+                  containerColor = palette.background,
                   titleContentColor = palette.textPrimary,
                 ),
               actions = {
@@ -324,7 +393,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                       if (prefs.language == AppLanguage.TH) "โหมด Overlay-Hub (Bubble)"
                       else "Overlay-Hub Bubble Mode",
                     tint =
-                      if (overlayHubState.isServiceRunning) AdvantageEmerald
+                      if (overlayHubState.isServiceRunning) palette.primaryBright
                       else palette.textMuted,
                   )
                 }
@@ -357,7 +426,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                     else Icons.Default.PictureInPictureAlt,
                     contentDescription = strings.miniModeTitle,
                     tint =
-                      if (effectiveMiniMode) palette.primary
+                      if (effectiveMiniMode) palette.primaryBright
                       else palette.textMuted,
                   )
                 }
@@ -395,7 +464,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
         bottomBar = {
           if (showChrome && !useNavRail) {
             NavigationBar(
-              containerColor = MaterialTheme.colorScheme.surface,
+              containerColor = palette.surfaceNavy,
               tonalElevation = 0.dp,
               modifier = if (effectiveMiniMode) Modifier.height(60.dp) else Modifier,
             ) {
@@ -410,7 +479,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                     NavigationBarItemDefaults.colors(
                       selectedIconColor = palette.primaryBright,
                       selectedTextColor = palette.primaryBright,
-                      indicatorColor = palette.surfaceHigh,
+                      indicatorColor = palette.primaryContainer,
                       unselectedIconColor = palette.textMuted,
                       unselectedTextColor = palette.textMuted,
                     ),
@@ -432,7 +501,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
           if (showChrome && useNavRail) {
             NavigationRail(
               modifier = Modifier.fillMaxHeight(),
-              containerColor = MaterialTheme.colorScheme.surface,
+              containerColor = palette.surfaceNavy,
             ) {
               navItems.forEach { item ->
                 NavigationRailItem(
@@ -443,7 +512,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
                     NavigationRailItemDefaults.colors(
                       selectedIconColor = palette.primaryBright,
                       selectedTextColor = palette.primaryBright,
-                      indicatorColor = palette.surfaceHigh,
+                      indicatorColor = palette.primaryContainer,
                       unselectedIconColor = palette.textMuted,
                       unselectedTextColor = palette.textMuted,
                     ),
@@ -693,6 +762,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
             }
           }
         }
+      }
       }
 
       if (quickScanState.isSheetOpen) {

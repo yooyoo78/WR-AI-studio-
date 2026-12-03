@@ -119,8 +119,8 @@ fun OverlayBubbleBadgeContent(
         border =
           when {
             countdown != null -> BorderStroke(1.8.dp, WarningAmber)
-            quickScanState.isQuickCaptureActive -> BorderStroke(1.5.dp, AdvantageEmerald)
-            else -> BorderStroke(1.dp, palette.outline.copy(alpha = 0.72f))
+            quickScanState.isQuickCaptureActive -> BorderStroke(1.6.dp, AdvantageEmerald)
+            else -> BorderStroke(1.3.dp, palette.primary.copy(alpha = 0.68f))
           },
         shadowElevation = 8.dp,
         modifier = Modifier.size(54.dp).testTag("overlay_floating_bubble"),
@@ -139,7 +139,7 @@ fun OverlayBubbleBadgeContent(
               CircularProgressIndicator(
                 modifier = Modifier.size(26.dp),
                 strokeWidth = 2.5.dp,
-                color = ArcaneCyan,
+                color = palette.primaryBright,
               )
             }
             else -> {
@@ -148,13 +148,13 @@ fun OverlayBubbleBadgeContent(
                   imageVector = Icons.Default.AutoAwesome,
                   contentDescription = if (lang == AppLanguage.TH) "เปิดการ์ด Bubble" else "Open Bubble Card",
                   tint = palette.primaryBright,
-                  modifier = Modifier.size(22.dp),
+                  modifier = Modifier.size(21.dp),
                 )
                 Text(
                   text = "WR",
                   style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.ExtraBold,
-                  color = palette.secondary,
+                  color = palette.textPrimary,
                 )
               }
             }
@@ -308,9 +308,9 @@ fun OverlayHubRootContent(
       val windowAlpha = prefs.overlayWindowOpacity.coerceIn(0.65f, 1.0f)
 
       Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = palette.background.copy(alpha = windowAlpha),
-        border = minimalSurfaceBorder(palette.outline),
+        border = minimalSurfaceBorder(palette.primary),
         tonalElevation = 0.dp,
         shadowElevation = 12.dp,
         modifier = Modifier.fillMaxSize().testTag("overlay_hub_root"),
@@ -855,8 +855,8 @@ private fun OverlayCuratedBottomBar(
         }
       Surface(
         onClick = { onSelectTab(tab) },
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) palette.surfaceHighest else Color.Transparent,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) palette.primaryContainer else Color.Transparent,
         border = if (selected) minimalSurfaceBorder(palette.primary) else null,
         modifier = Modifier.weight(1f).testTag("overlay_tab_${tab.name}"),
       ) {

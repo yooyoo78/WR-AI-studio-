@@ -122,10 +122,10 @@ enum class AppDarkThemePreset(
 ) {
   HEXTECH_OBSIDIAN(
     id = "hextech_obsidian",
-    labelEn = "Graphite Cyan",
-    labelTh = "กราไฟต์ ฟ้าหม่น",
-    shortLabelEn = "Graphite",
-    shortLabelTh = "กราไฟต์",
+    labelEn = "OnePlus Cyber",
+    labelTh = "ไซเบอร์นีออน (OnePlus)",
+    shortLabelEn = "Cyber",
+    shortLabelTh = "ไซเบอร์",
   ),
   VOID_ABYSS(
     id = "void_abyss",

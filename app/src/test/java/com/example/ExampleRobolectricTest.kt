@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -1147,10 +1148,14 @@ class ExampleRobolectricTest {
   @Test
   fun `cuj patch center displays signed ota config and check controls`() {
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("topbar_drawer_button").assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("drawer_command_center_card").assertIsDisplayed()
     composeTestRule
-      .onNodeWithTag("home_shortcuts_row")
-      .performScrollToNode(hasTestTag("home_patch_card"))
-    composeTestRule.onNodeWithTag("home_patch_card").assertIsDisplayed().performClick()
+      .onNodeWithTag("game_hub_drawer_list")
+      .performScrollToNode(hasTestTag("drawer_patch_item"))
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("drawer_patch_item").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("patch_overview_card").assertIsDisplayed()
@@ -1344,11 +1349,14 @@ class ExampleRobolectricTest {
     val expectedSlateLabel = AppDarkThemePreset.VOID_ABYSS.shortLabel(AppLanguage.TH)
     composeTestRule.waitUntil(timeoutMillis = 5000) {
       composeTestRule
-        .onAllNodes(hasText(expectedSlateLabel, substring = true))
+        .onAllNodes(hasTestTag("home_theme_shortcut") and hasText(expectedSlateLabel, substring = true))
         .fetchSemanticsNodes()
         .isNotEmpty()
     }
-    composeTestRule.onNodeWithText(expectedSlateLabel, substring = true).assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("home_theme_shortcut")
+      .assertTextContains(expectedSlateLabel, substring = true)
+      .assertIsDisplayed()
 
     // Navigate to Settings and select Shadow Emerald theme, Kanit font, and Standard -> Compact icons
     composeTestRule.onNodeWithTag("topbar_settings_button").assertIsDisplayed().performClick()
@@ -1656,7 +1664,7 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("topbar_overlay_hub_button").assertIsDisplayed()
     composeTestRule
-      .onNodeWithTag("home_shortcuts_row")
+      .onNodeWithTag("home_lazy_column")
       .performScrollToNode(hasTestTag("home_overlay_hub_button"))
     composeTestRule.onNodeWithTag("home_overlay_hub_button").assertIsDisplayed()
 
