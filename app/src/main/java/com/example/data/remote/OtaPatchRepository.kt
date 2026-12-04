@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -83,44 +84,22 @@ class OtaPatchRepository(
       }
 
       try {
-        val releaseUrl = "https://api.github.com/repos/$slug/releases/latest"
-        val releaseJson = fetchString(releaseUrl, acceptJson = true)
-        val release =
-          releaseAdapter.fromJson(releaseJson)
-            ?: return@withContext OtaCheckStatus.Error("Empty GitHub release metadata.")
+        val source =
+          fetchRawSource(slug)
+            ?: when (val rel = fetchReleaseSource(slug, language)) {
+              is ReleaseLookup.Found -> rel.source
+              is ReleaseLookup.Failed -> return@withContext OtaCheckStatus.Error(rel.message)
+            }
+        val manifest = source.manifest
 
-        preferencesRepository.setLastOtaCheck(System.currentTimeMillis(), release.tagName)
-
-        val manifestAsset =
-          release.assets.firstOrNull {
-            it.name.equals(OTA_MANIFEST_FILE_DEFAULT, ignoreCase = true) ||
-              it.name.endsWith("manifest.json", ignoreCase = true)
-          }
-            ?: return@withContext OtaCheckStatus.Error(
-              if (language == AppLanguage.TH) {
-                "ไม่พบไฟล์ $OTA_MANIFEST_FILE_DEFAULT ใน Release ${release.tagName}"
-              } else {
-                "Missing $OTA_MANIFEST_FILE_DEFAULT asset in release ${release.tagName}."
-              }
-            )
-
-        val manifestJson = fetchString(manifestAsset.browserDownloadUrl, acceptJson = false)
-        val manifest =
-          manifestAdapter.fromJson(manifestJson)
-            ?: return@withContext OtaCheckStatus.Error("Invalid OTA manifest JSON.")
+        preferencesRepository.setLastOtaCheck(System.currentTimeMillis(), source.tag)
 
         val currentPatch = prefs.activePatchLabel
-        if (manifest.patchVersion.equals(currentPatch, ignoreCase = true)) {
-          return@withContext OtaCheckStatus.UpToDate(currentPatch, release.tagName)
+        if (isUpToDate(manifest, currentPatch, prefs.lastAppliedOtaPackVersion)) {
+          return@withContext OtaCheckStatus.UpToDate(currentPatch, source.tag)
         }
 
-        val packAsset =
-          release.assets.firstOrNull { it.name.equals(manifest.packFileName, ignoreCase = true) }
-            ?: return@withContext OtaCheckStatus.Error(
-              "Missing pack asset '${manifest.packFileName}' in release ${release.tagName}."
-            )
-
-        val packBytes = fetchBytes(packAsset.browserDownloadUrl)
+        val packBytes = fetchBytes(source.packUrl)
         val sigCheck =
           EcdsaSignatureVerifier.verifyPack(
             packBytes = packBytes,
@@ -201,8 +180,8 @@ class OtaPatchRepository(
 
         OtaCheckStatus.UpdateReady(
           VerifiedOtaDownload(
-            releaseTag = release.tagName,
-            releaseUrl = release.htmlUrl,
+            releaseTag = source.tag,
+            releaseUrl = source.htmlUrl,
             manifest = manifest,
             rawPackJson = rawPackJson,
             payload = payload,
@@ -229,8 +208,10 @@ class OtaPatchRepository(
     withContext(Dispatchers.IO) {
       gameDataRepository.capturePatchRollbackSnapshot()
       when (val res = gameDataRepository.importPatchJson(download.rawPackJson, replaceExisting = false)) {
-        is ImportResult.Success ->
+        is ImportResult.Success -> {
+          preferencesRepository.setLastAppliedOtaPackVersion(download.manifest.packVersion)
           OtaCheckStatus.Applied(patchVersion = res.patchVersion, snapshotCaptured = true)
+        }
         is ImportResult.Invalid ->
           OtaCheckStatus.Error(
             if (language == AppLanguage.TH) "นำเข้า OTA ไม่สำเร็จ: ${res.message}"
@@ -238,6 +219,96 @@ class OtaPatchRepository(
           )
       }
     }
+
+  private class OtaSource(
+    val tag: String,
+    val htmlUrl: String,
+    val manifest: OtaReleaseManifest,
+    val packUrl: String,
+  )
+
+  private sealed interface ReleaseLookup {
+    class Found(val source: OtaSource) : ReleaseLookup
+
+    class Failed(val message: String) : ReleaseLookup
+  }
+
+  /**
+   * Raw-file source (same layout Drakewise uses): `<slug>/main/wrai/manifest.json` with the pack
+   * next to it. No GitHub Release upload needed. Returns null when it is absent so the
+   * releases/latest flow can be tried; the pack is still signature + SHA-256 checked afterwards.
+   */
+  private fun fetchRawSource(slug: String): OtaSource? {
+    val manifestUrl = rawManifestUrl(slug)
+    val manifest =
+      try {
+        manifestAdapter.fromJson(fetchString(manifestUrl, acceptJson = false))
+      } catch (e: Exception) {
+        null
+      } ?: return null
+    val packUrl = resolvePackUrl(manifestUrl, manifest.packFileName) ?: return null
+    return OtaSource(
+      tag = "raw#${manifest.packVersion}",
+      htmlUrl = "https://github.com/$slug/tree/main/$RAW_PACK_DIR",
+      manifest = manifest,
+      packUrl = packUrl,
+    )
+  }
+
+  private fun fetchReleaseSource(slug: String, language: AppLanguage): ReleaseLookup {
+    val releaseJson = fetchString("https://api.github.com/repos/$slug/releases/latest", acceptJson = true)
+    val release =
+      releaseAdapter.fromJson(releaseJson) ?: return ReleaseLookup.Failed("Empty GitHub release metadata.")
+    val manifestAsset =
+      release.assets.firstOrNull {
+        it.name.equals(OTA_MANIFEST_FILE_DEFAULT, ignoreCase = true) ||
+          it.name.endsWith("manifest.json", ignoreCase = true)
+      }
+        ?: return ReleaseLookup.Failed(
+          if (language == AppLanguage.TH) {
+            "ไม่พบไฟล์ $OTA_MANIFEST_FILE_DEFAULT ใน Release ${release.tagName}"
+          } else {
+            "Missing $OTA_MANIFEST_FILE_DEFAULT asset in release ${release.tagName}."
+          }
+        )
+    val manifest =
+      manifestAdapter.fromJson(fetchString(manifestAsset.browserDownloadUrl, acceptJson = false))
+        ?: return ReleaseLookup.Failed("Invalid OTA manifest JSON.")
+    val packAsset =
+      release.assets.firstOrNull { it.name.equals(manifest.packFileName, ignoreCase = true) }
+        ?: return ReleaseLookup.Failed(
+          "Missing pack asset '${manifest.packFileName}' in release ${release.tagName}."
+        )
+    return ReleaseLookup.Found(
+      OtaSource(release.tagName, release.htmlUrl, manifest, packAsset.browserDownloadUrl)
+    )
+  }
+
+  companion object {
+    const val RAW_PACK_DIR = "wrai"
+
+    fun rawManifestUrl(slug: String): String =
+      "https://raw.githubusercontent.com/${slug.trim()}/main/$RAW_PACK_DIR/manifest.json"
+
+    /** Resolves [packFileName] relative to [manifestUrl]; only https results are accepted. */
+    fun resolvePackUrl(manifestUrl: String, packFileName: String): String? {
+      val name = packFileName.trim()
+      if (name.isEmpty()) return null
+      val resolved = manifestUrl.toHttpUrlOrNull()?.resolve(name) ?: return null
+      return if (resolved.isHttps) resolved.toString() else null
+    }
+
+    /**
+     * A pack is current when its packVersion is not newer than the last one applied over OTA.
+     * Before any OTA apply is recorded, fall back to comparing the patch label.
+     */
+    fun isUpToDate(manifest: OtaReleaseManifest, activePatch: String, lastAppliedPackVersion: Int): Boolean =
+      if (lastAppliedPackVersion > 0) {
+        manifest.packVersion <= lastAppliedPackVersion
+      } else {
+        manifest.patchVersion.equals(activePatch, ignoreCase = true) && manifest.packVersion <= 1
+      }
+  }
 
   private fun fetchString(url: String, acceptJson: Boolean): String {
     val builder = Request.Builder().url(url).get()

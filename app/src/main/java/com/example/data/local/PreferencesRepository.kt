@@ -41,6 +41,13 @@ private fun resolvePreferencesDataStore(context: Context): DataStore<Preferences
   }
 }
 
+/** Default signed data-pack source (raw files under wrai/ in this repo, same as Drakewise). */
+const val DEFAULT_OTA_REPO_SLUG = "yooyoo78/wr-patch"
+
+/** Base64 SPKI of the P-256 key that signs packs in [DEFAULT_OTA_REPO_SLUG]. */
+const val DEFAULT_OTA_PUBLIC_KEY_B64 =
+  "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYohwBMz5erKdlvdQ+mq72dfcb7VnhkEiZcmIE+olcaw7fmc/aD2QwkAQyd6Y+9EkA+Q+ZJ4XMbmh6xs73rOTyA=="
+
 private val Context.dataStore: DataStore<Preferences>
   get() = resolvePreferencesDataStore(this)
 
@@ -54,8 +61,9 @@ data class UserPreferences(
   val inGameMiniMode: Boolean = false,
   val selectedCoachModelId: String = "auto",
   val selectedLiveModelId: String = "auto",
-  val otaRepoSlug: String = "",
-  val otaPublicKeyBase64: String = "",
+  val otaRepoSlug: String = DEFAULT_OTA_REPO_SLUG,
+  val otaPublicKeyBase64: String = DEFAULT_OTA_PUBLIC_KEY_B64,
+  val lastAppliedOtaPackVersion: Int = 0,
   val autoCheckOtaOnLaunch: Boolean = true,
   val lastOtaCheckMs: Long = 0L,
   val lastKnownOtaTag: String = "",
@@ -91,6 +99,7 @@ class PreferencesRepository(private val context: Context) {
     val AUTO_CHECK_OTA = booleanPreferencesKey("auto_check_ota_on_launch")
     val LAST_OTA_CHECK_MS = longPreferencesKey("last_ota_check_ms")
     val LAST_KNOWN_OTA_TAG = stringPreferencesKey("last_known_ota_tag")
+    val LAST_APPLIED_OTA_PACK = intPreferencesKey("last_applied_ota_pack_version")
     val SELECTED_META_SERVER = stringPreferencesKey("selected_meta_server_id")
     val LAST_META_SYNC_MS = longPreferencesKey("last_meta_sync_ms")
     val LAST_KNOWN_OFFICIAL_PATCH = stringPreferencesKey("last_known_official_patch")
@@ -121,8 +130,10 @@ class PreferencesRepository(private val context: Context) {
         inGameMiniMode = prefs[Keys.IN_GAME_MINI_MODE] ?: false,
         selectedCoachModelId = prefs[Keys.SELECTED_COACH_MODEL_ID] ?: "auto",
         selectedLiveModelId = prefs[Keys.SELECTED_LIVE_MODEL_ID] ?: "auto",
-        otaRepoSlug = prefs[Keys.OTA_REPO_SLUG] ?: "",
-        otaPublicKeyBase64 = prefs[Keys.OTA_PUBLIC_KEY_B64] ?: "",
+        otaRepoSlug = prefs[Keys.OTA_REPO_SLUG]?.takeIf { it.isNotBlank() } ?: DEFAULT_OTA_REPO_SLUG,
+        otaPublicKeyBase64 =
+          prefs[Keys.OTA_PUBLIC_KEY_B64]?.takeIf { it.isNotBlank() } ?: DEFAULT_OTA_PUBLIC_KEY_B64,
+        lastAppliedOtaPackVersion = prefs[Keys.LAST_APPLIED_OTA_PACK] ?: 0,
         autoCheckOtaOnLaunch = prefs[Keys.AUTO_CHECK_OTA] ?: true,
         lastOtaCheckMs = prefs[Keys.LAST_OTA_CHECK_MS] ?: 0L,
         lastKnownOtaTag = prefs[Keys.LAST_KNOWN_OTA_TAG] ?: "",
@@ -191,6 +202,10 @@ class PreferencesRepository(private val context: Context) {
       it[Keys.LAST_OTA_CHECK_MS] = timestampMs
       if (latestTag.isNotBlank()) it[Keys.LAST_KNOWN_OTA_TAG] = latestTag
     }
+  }
+
+  suspend fun setLastAppliedOtaPackVersion(packVersion: Int) {
+    context.dataStore.edit { it[Keys.LAST_APPLIED_OTA_PACK] = packVersion }
   }
 
   suspend fun setSelectedMetaServerId(serverId: String) {

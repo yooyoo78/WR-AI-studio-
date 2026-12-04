@@ -32,6 +32,8 @@ import com.example.data.model.tier2BootBaseId
 import com.example.data.model.tier3BootUpgradeId
 import com.example.data.remote.EcdsaSignatureVerifier
 import com.example.data.remote.OfficialPatchParser
+import com.example.data.remote.OtaPatchRepository
+import com.example.data.remote.OtaReleaseManifest
 import com.example.data.remote.PatchDiffBuilder
 import com.example.data.remote.ServerMetaSyncParser
 import com.example.data.repository.PatchDeltaMerger
@@ -1263,4 +1265,26 @@ class EngineModuleUnitTests {
       assertEquals(com.example.data.model.OverlayHubTab.SCAN, revealedTab)
       assertEquals(com.example.data.model.OverlayHubTab.SCAN, coordinator.state.value.activeTab)
     }
+
+  @Test
+  fun `OTA raw pack source resolves wr-patch wrai files and compares packVersion`() {
+    val manifestUrl = OtaPatchRepository.rawManifestUrl("yooyoo78/wr-patch")
+    assertEquals("https://raw.githubusercontent.com/yooyoo78/wr-patch/main/wrai/manifest.json", manifestUrl)
+    assertEquals(
+      "https://raw.githubusercontent.com/yooyoo78/wr-patch/main/wrai/patch_pack.json",
+      OtaPatchRepository.resolvePackUrl(manifestUrl, "patch_pack.json"),
+    )
+    assertEquals(null, OtaPatchRepository.resolvePackUrl(manifestUrl, "http://evil.example/p.json"))
+    assertEquals(null, OtaPatchRepository.resolvePackUrl(manifestUrl, " "))
+
+    val m13 = OtaReleaseManifest(patchVersion = "7.3g", packVersion = 13, packSha256 = "x", packSignatureBase64 = "y")
+    assertFalse(OtaPatchRepository.isUpToDate(m13, "7.3g", lastAppliedPackVersion = 12))
+    assertTrue(OtaPatchRepository.isUpToDate(m13, "7.3g", lastAppliedPackVersion = 13))
+    assertFalse(OtaPatchRepository.isUpToDate(m13, "7.3g", lastAppliedPackVersion = 0))
+    assertTrue(
+      OtaPatchRepository.isUpToDate(m13.copy(packVersion = 1), "7.3g", lastAppliedPackVersion = 0)
+    )
+    assertEquals("yooyoo78/wr-patch", com.example.data.local.UserPreferences().otaRepoSlug)
+    assertTrue(com.example.data.local.UserPreferences().otaPublicKeyBase64.startsWith("MFkwEwYHKoZIzj0C"))
+  }
 }
