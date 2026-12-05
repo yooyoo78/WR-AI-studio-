@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -73,62 +75,68 @@ fun GameHubDrawerSheet(
 ) {
   val palette = LocalRiftPalette.current
 
-  ModalDrawerSheet(
-    drawerContainerColor = palette.surfaceNavy,
-    drawerContentColor = palette.textPrimary,
-    windowInsets = WindowInsets.safeDrawing,
-    modifier = Modifier.widthIn(max = 316.dp).testTag("game_hub_drawer_sheet"),
+  Surface(
+    shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
+    color = palette.surfaceNavy,
+    contentColor = palette.textPrimary,
+    tonalElevation = 2.dp,
+    modifier =
+      Modifier
+        .fillMaxHeight()
+        .fillMaxWidth(0.48f)
+        .widthIn(max = 280.dp)
+        .windowInsetsPadding(WindowInsets.safeDrawing)
+        .testTag("game_hub_drawer_sheet"),
   ) {
-    LazyColumn(
-      modifier = Modifier.fillMaxWidth().testTag("game_hub_drawer_list"),
-      contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      // Command Center Header Card
-      item(key = "drawer_header") {
-        Surface(
-          shape = MaterialTheme.shapes.large,
-          color = palette.surface,
-          border = minimalSurfaceBorder(palette.primary),
-          modifier = Modifier.fillMaxWidth().testTag("drawer_command_center_card"),
-        ) {
-          Box(
-            modifier =
-              Modifier.fillMaxWidth()
-                .background(
-                  Brush.verticalGradient(
-                    colors = listOf(palette.heroTopTint, palette.surface),
-                  )
-                )
-                .padding(14.dp),
+    Column(modifier = Modifier.fillMaxSize()) {
+      LazyColumn(
+        modifier = Modifier.fillMaxWidth().testTag("game_hub_drawer_list"),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        // Command Center Header Card
+        item(key = "drawer_header") {
+          Surface(
+            shape = MaterialTheme.shapes.large,
+            color = palette.surface,
+            border = minimalSurfaceBorder(palette.primary),
+            modifier = Modifier.fillMaxWidth().testTag("drawer_command_center_card"),
           ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Column(modifier = Modifier.weight(1f)) {
-                  Text(
-                    text =
-                      if (language == AppLanguage.TH) "ศูนย์บัญชาการ Wild Rift"
-                      else "Wild Rift Command Center",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Box(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .background(
+                    Brush.verticalGradient(
+                      colors = listOf(palette.heroTopTint, palette.surface),
+                    )
                   )
-                  Text(
-                    text =
-                      if (language == AppLanguage.TH) "ศูนย์รวมเครื่องมือทั้งหมด"
-                      else "All Tactical Hub Modules",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                }
+                  .padding(12.dp),
+            ) {
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = "All Assist by WR-AI",
+                      style = MaterialTheme.typography.titleMedium,
+                      fontWeight = FontWeight.Bold,
+                      color = palette.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                      text =
+                        if (language == AppLanguage.TH) "ศูนย์รวมเครื่องมือและผู้ช่วย AI"
+                        else "All Tactical AI & Hub Modules",
+                      style = MaterialTheme.typography.bodySmall,
+                      color = palette.textMuted,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
                 IconButton(
                   onClick = onCloseDrawer,
                   modifier =
@@ -404,6 +412,7 @@ fun GameHubDrawerSheet(
 
       item(key = "drawer_bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
     }
+    }
   }
 }
 
@@ -427,14 +436,14 @@ private fun DrawerHubItemRow(
     modifier = modifier.fillMaxWidth().minimumInteractiveComponentSize(),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Box(
         modifier =
-          Modifier.size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
+          Modifier.size(32.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(accent.copy(alpha = if (selected) 0.22f else 0.14f)),
         contentAlignment = Alignment.Center,
       ) {
@@ -442,13 +451,13 @@ private fun DrawerHubItemRow(
           imageVector = icon,
           contentDescription = null,
           tint = accent,
-          modifier = Modifier.size(18.dp),
+          modifier = Modifier.size(16.dp),
         )
       }
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
           text = title,
-          style = MaterialTheme.typography.titleSmall,
+          style = MaterialTheme.typography.labelLarge,
           fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
           color = if (selected) palette.primaryBright else palette.textPrimary,
           maxLines = 1,
@@ -464,7 +473,7 @@ private fun DrawerHubItemRow(
       }
       if (!badgeText.isNullOrBlank()) {
         Surface(
-          shape = RoundedCornerShape(8.dp),
+          shape = RoundedCornerShape(6.dp),
           color = if (selected) palette.surfaceHigh else palette.primaryContainer,
         ) {
           Text(
@@ -472,7 +481,7 @@ private fun DrawerHubItemRow(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = palette.primaryBright,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
             maxLines = 1,
           )
         }
@@ -481,7 +490,7 @@ private fun DrawerHubItemRow(
         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = title,
         tint = if (selected) palette.primaryBright else palette.textMuted,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(16.dp),
       )
     }
   }

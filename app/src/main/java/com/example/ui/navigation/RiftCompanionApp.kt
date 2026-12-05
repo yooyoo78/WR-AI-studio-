@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -277,6 +278,7 @@ fun RiftCompanionApp(appContainer: AppContainer) {
 
       LaunchedEffect(openLiveCoachRequested) {
         if (openLiveCoachRequested) {
+          appContainer.quickScanCoordinator.consumeOpenLiveCoachRequest()
           navigateTopLevel(NavRoutes.COACH)
         }
       }
@@ -293,7 +295,8 @@ fun RiftCompanionApp(appContainer: AppContainer) {
       Box(modifier = Modifier.fillMaxSize()) {
       ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = showChrome,
+        gesturesEnabled = showChrome || drawerState.isOpen,
+        scrimColor = Color.Black.copy(alpha = 0.52f),
         drawerContent = {
           GameHubDrawerSheet(
             currentRoute = currentRoute,
